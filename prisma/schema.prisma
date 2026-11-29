@@ -19,8 +19,8 @@ enum StatusPengguna {
 
 enum Role {
   Admin
-  Mahasiswa
-  Dosen
+  Student
+  Lecturer
 }
 
 

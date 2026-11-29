@@ -1,5 +1,8 @@
 import express, { type Request, type Response } from "express";
-import { getAllCourses, getClassSchedule, getExamSchedule, getProjects, getTakenCourses, joinGroup, takeCourse } from "../services/mahasiswa";
+import {
+	getAllCourses, getClassSchedule, getExamSchedule,
+	getGroupDetail, getProjects, getTakenCourses, joinGroup, takeCourse
+} from "../services/mahasiswa";
 import { protect } from "../middleware/protect"
 import { requireStudent } from "../middleware/requireStudent";
 
@@ -21,7 +24,8 @@ router.get("/courses", protect, requireStudent, async (req: Request, res: Respon
 
 router.get("/class-schedules", protect, requireStudent, async (req: Request, res: Response) => {
 	try {
-		return res.status(200).json(getClassSchedule(req.student!.npm));
+		const jadwal = await getClassSchedule(req.student!.npm);
+		return res.status(200).json(jadwal);
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}
@@ -37,12 +41,26 @@ router.get("/exam-schedules", protect, requireStudent, async (req: Request, res:
 
 router.get("/projects", protect, requireStudent, async (req: Request, res: Response) => {
 	try {
-		return res.status(200).json(getProjects(req.student!.npm));
+		const projects = await getProjects(req.student!.npm);
+		return res.status(200).json(projects);
+		// return res.status(200).json(getProjects(req.student!.npm));
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
+router.get("/projects/:projectId", protect, requireStudent, async (req: Request, res: Response) => {
+		const projectId=Number(req.params.projectId);
+		if(!Number.isInteger(projectId)||projectId<=0){
+			return res.status(400).json({message: "Invalid project"});
+		}
+		try{
+			const detail = await getGroupDetail(req.student!.npm, projectId);
+			return res.status(200).json(detail);
 
+		}catch (error){
+			return res.status(500).json({ message: "Internal server error" });
+		}
+})
 router.post("/group/:groupId", protect, requireStudent, async (req: Request, res: Response) => {
 	try {
 		await joinGroup(req.student!.npm, Number(req.params.groupId));

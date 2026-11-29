@@ -16,3 +16,4 @@ router.get("/project/:projectId/groups", async (req: Request, res: Response) => 
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
+export default router;

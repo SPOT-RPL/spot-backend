@@ -6,6 +6,20 @@ export async function getGroups(projectId: number) {
 			id_tubes: projectId
 		},
 		include: {
+			kelas:{
+				include:{
+					nama_kelas:true,
+			    	dosen:{
+						include:{
+							pengguna:{
+								select:{
+									nama_lengkap:true,
+								}
+							}
+						}
+					}
+				}
+			},
 			kelompok: {
 				include: {
 					jadwalPresentasi: true,

@@ -85,7 +85,18 @@ export async function getClassSchedule(npm: string) {
 							}
 						}
 					},
-					jadwalKuliah: true
+					jadwalKuliah: {
+						select:{
+							hari:true,
+							jam_mulai:true,
+							jam_akhir:true,
+							ruangan:{
+								select:{
+									nama_ruangan:true,
+								}
+							}
+						}
+					}
 				}
 			}
 		}
@@ -98,6 +109,14 @@ export async function getExamSchedule(npm: string) {
 			npm_mahasiswa: npm
 		},
 		select: {
+			tanggal:true,
+			jam_mulai:true,
+			jam_akhir:true,
+			ruangan:{
+				select:{
+					nama_ruangan:true,
+				}
+			},
 			kelas: {
 				select: {
 					matakuliah: {
@@ -124,22 +143,131 @@ export async function getProjects(npm: string) {
 			}
 		},
 		select: {
+			id_tubes:true,
 			deskripsi: true,
+			statusPendaftaran:true,
 			kelas: {
 				select: {
 					dosen: {
 						select: {
 							pengguna: {
-								
+								select:{
+									nama_lengkap:true,
+								}
 							}
 						}
 					}
 				}
 			}
 		}
-	})
+	});
+	// return await prisma.tugasBesar.findMany({
+	// 	where: {
+	// 		id_tubes:
+	// 		kelas: {
+	// 			pengambilanMatakuliah: {
+	// 				some: { npm_mahasiswa: npm },
+	// 			},
+	// 		},
+	// 	},
+	// 	select: {
+	// 		id_tubes:true,
+	// 		deskripsi: true,
+	// 		statusPendaftaran: true,
+	// 		kelas: {
+	// 			select: {
+	// 				matakuliah: {
+	// 					select: { nama_mk: true },
+	// 				},
+	// 				dosen: {
+	// 					select: {
+	// 						pengguna: {
+	// 							select: { nama_lengkap: true },
+	// 						},
+	// 					},
+	// 				},
+	// 			},
+	// 		},
+	// 		kelompok:{
+	// 			select:{
+	// 				id_kelompok:true,
+    //                 statusKelompok:true,
+	// 				anggota_Kelompok:{
+	// 					select:{
+	// 						npm_mahasiswa: true,
+	// 						mahasiswa:{
+	// 							select:{
+	// 								pengguna:{
+	// 									select:{
+	// 										nama_lengkap: true
+	// 									}
+	// 								}
+	// 							}
+	// 						}
+	// 					}
+	// 				}
+	// 			}
+	// 		}
+	// 	},
+	// });
 }
-
+export async function getGroupDetail(npm: string, projectId: number) {
+	return prisma.tugasBesar.findFirst({
+		where: {
+			id_tubes: projectId,
+			kelas: {
+				pengambilanMatakuliah: {
+					some: { npm_mahasiswa: npm },
+				},
+			},
+		},
+		select: {
+			id_tubes: true,
+			id_kelas: true,
+			deskripsi: true,
+			jumlah_kel: true,
+			maksimal_kel: true,
+			pendaftaran_mulai: true,
+			pendaftaran_akhir: true,
+			statusPendaftaran: true,
+			kelas: {
+				select: {
+					nama_kelas: true,
+					matakuliah: {
+						select: {
+							nama_mk: true
+						},
+					},
+					dosen: {
+						select: {
+							pengguna: {
+								select: { nama_lengkap: true },
+							},
+						},
+					},
+				},
+			},
+			kelompok: {
+				select: {
+					id_kelompok: true,
+					statusKelompok: true,
+					anggotaKelompok: {
+						select: {
+							npm_mahasiswa: true,
+							mahasiswa: {
+								select: {
+									pengguna: {
+										select: { nama_lengkap: true },
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	});
+}
 export async function takeCourse(npm: string, classIds: number[]) {
 	return await prisma.pengambilanMatakuliah.createMany({
 		data: classIds.map((id: number) => ({
