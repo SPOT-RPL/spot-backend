@@ -1,9 +1,14 @@
 
 import express, { type Request, type Response } from "express";
-import { getStatistics, getLatestActivity, getPresentationSchedule, getAllStudent, addStudents, editStudent, getAllLecturer, addLecturer, editLecturer, gantiDosenPengampu, addCourse, editCourse, getAllUserActivity, cekMahasiswa, studentDetail, lecturerDetail, cekDosen, courseDetail } from "../services/admin";
+import { getAdminStatistics as getStatistics } from "../services/admin";
+import { gantiDosenPengampu } from "../services/class";
+import { addCourse, courseDetail, editCourse, getAllCourses } from "../services/course";
+import { addLecturer, cekDosen, editLecturer, getAllLecturer, lecturerDetail } from "../services/lecturer";
+import { addStudents, cekMahasiswa, editStudent, getAllStudent, studentDetail } from "../services/mahasiswa";
+import { getAllUserActivity, getRecentUserActivities as getLatestActivity } from "../services/pengguna";
+import { getPresentationSchedule } from "../services/schedule";
 import { protect } from "../middleware/protect"
 import prisma from "../lib/prisma";
-import { getAllCourses } from "../services/mahasiswa";
 
 const router = express.Router();
 

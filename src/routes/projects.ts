@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from "express";
-import { getGroups } from "../services/project";
+import { getGroups } from "../services/groups";
 
 const router = express.Router();
 

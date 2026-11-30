@@ -1,11 +1,134 @@
+import { randomBytes } from "node:crypto";
 import prisma from "../lib/prisma.ts";
+import bcrypt from "bcrypt";
+import type { StatusPengguna } from "../../generated/prisma/enums.ts";
 
-export async function getAllCourses() {
-    return await prisma.matakuliah.findMany({
-        include: {
-            kelas: {}
+export async function getStudent(userUUID: string) {
+	return await prisma.student.findUnique({
+		where: {
+			UUID: userUUID
+		}
+	})
+}
+
+export async function takeCourse(npm: string, classIds: number[]) {
+	return await prisma.pengambilanMatakuliah.createMany({
+		data: classIds.map((id: number) => ({
+			npm_mahasiswa: npm,
+			id_kelas: id
+		}))
+	});
+}
+
+export async function getAllStudent() {
+    const data = await prisma.student.findMany({
+        select: {
+            pengguna: {
+                select: {
+                    nama_lengkap: true,
+                    email: true,
+                    timeStamp: true,
+                    status: true
+                }
+            }
         }
     });
+
+    return data;
+}
+
+export async function addStudents(nama_lengkap: string, npm: string, email: string) {
+    const passwordAwal = randomBytes(12).toString("base64");
+
+    const hashedPassword = await bcrypt.hash(passwordAwal, 12);
+
+    const data = await prisma.pengguna.create({
+        data: {
+            nama_lengkap: nama_lengkap,
+            email: email,
+            password: hashedPassword,
+            role: "Student",
+            mahasiswa: {
+                create: {
+                    npm: npm
+                }
+            }
+        },
+        select: {
+            UUID: true,
+            nama_lengkap: true,
+            email: true,
+            mahasiswa: {
+                select: {
+                    npm: true
+                }
+            }
+        }
+    });
+
+    return data;
+}
+
+export async function studentDetail(npm: string) {
+    const data = await prisma.student.findUnique({
+        where: {
+            npm: npm
+        }, select: {
+            npm: true,
+            pengguna: {
+                select: {
+                    nama_lengkap: true,
+                    email: true,
+                    status: true
+                }
+            }, pengambilanMatakuliah: {
+                select: {
+                    id_kelas: true,
+                    kelas: {
+                        select: {
+                            nama_kelas: true,
+                            matakuliah: {
+                                select: {
+                                    nama_mk: true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    })
+    return data;
+}
+
+export async function editStudent(nama_lengkap: string, npmBaru: string, npmLama: string, email: string, statusPengguna: StatusPengguna, idKelasDihapus: number[]) {
+    const deleted = await prisma.pengambilanMatakuliah.deleteMany({
+        where: {
+            npm_mahasiswa: npmLama,
+            id_kelas: {
+                in: idKelasDihapus
+            }
+        }
+    })
+
+
+    const data = await prisma.student.update({
+        where: {
+            npm: npmLama,
+        },
+        data: {
+            npm: npmBaru,
+            pengguna: {
+                update: {
+                    nama_lengkap: nama_lengkap,
+                    email: email,
+                    status: statusPengguna
+                }
+            }
+        }
+    })
+
+    return { data, deleted };
 }
 
 export async function getTakenCourses(npm: string) {
@@ -27,153 +150,19 @@ export async function getTakenCourses(npm: string) {
     });
 }
 
-export async function getStudent(userUUID: string) {
-	return await prisma.student.findUnique({
-		where: {
-			UUID: userUUID
-		}
-	})
-}
-
-export async function getAllTubesMatakuliah(npm: string) {
-    const data = await prisma.tugasBesar.findMany({
+export async function cekMahasiswa(npm: string, email: string) {
+    const mahasiswa = await prisma.pengguna.findFirst({
         where: {
-            kelas : {
-                pengambilanMatakuliah : {
-					some: {
-						npm_mahasiswa: npm
-					}
-                }
-            }
-        }, include : {
-            kelas : {
-                include : {
-                    matakuliah : true,
-                    dosen : {
-                        include : {
-                            pengguna : {
-                                select : {
-                                    nama_lengkap : true
-                                }
-                            }
-                        }
+            OR: [
+                { email: email },
+                {
+                    mahasiswa: {
+                        is: { npm: npm }
                     }
                 }
-            }
+            ]
         }
-    });
+    })
 
-    return data;
-}
-
-export async function getClassSchedule(npm: string) {
-	return await prisma.pengambilanMatakuliah.findMany({
-		where: {
-			npm_mahasiswa: npm
-		},
-		select: {
-			kelas: {
-				select: {
-					matakuliah: true,
-					nama_kelas: true,
-					dosen: {
-						select: {
-							pengguna: {
-								select: {
-									nama_lengkap: true
-								}
-							}
-						}
-					},
-					jadwalKuliah: true
-				}
-			}
-		}
-	})
-}
-
-export async function getExamSchedule(npm: string) {
-	return await prisma.pengambilanMatakuliah.findMany({
-		where: {
-			npm_mahasiswa: npm
-		},
-		select: {
-			kelas: {
-				select: {
-					matakuliah: {
-						select: {
-							nama_mk: true,
-							jadwalUjian: true
-						}
-					}
-				}
-			}
-		}
-	})
-}
-
-export async function getProjects(npm: string) {
-	return await prisma.tugasBesar.findMany({
-		where: {
-			kelas: {
-				pengambilanMatakuliah: {
-					some: {
-						npm_mahasiswa: npm
-					}
-				}
-			}
-		},
-		select: {
-			deskripsi: true,
-			kelas: {
-				select: {
-					dosen: {
-						select: {
-							pengguna: {
-								
-							}
-						}
-					}
-				}
-			}
-		}
-	})
-}
-
-export async function takeCourse(npm: string, classIds: number[]) {
-	return await prisma.pengambilanMatakuliah.createMany({
-		data: classIds.map((id: number) => ({
-			npm_mahasiswa: npm,
-			id_kelas: id
-		}))
-	});
-}
-
-export async function joinGroup(npm: string, groupId: number) {
-	return await prisma.anggotaKelompok.create({
-		data: {
-			npm_mahasiswa: npm,
-			id_kelompok: groupId
-		}
-	});
-}
-
-export async function isStudentEnrolled(npm: string, projectId: number) {
-	const project = await prisma.tugasBesar.findFirst({
-		where: {
-			id_tubes: projectId,
-			kelas: {
-				pengambilanMatakuliah: {
-					some: {
-						npm_mahasiswa: npm
-					}
-				}
-			}
-		},
-		select: {
-			id_tubes: true
-		}
-	});
-
-	return project !== null;
+    return mahasiswa !== null
 }

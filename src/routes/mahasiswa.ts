@@ -1,5 +1,9 @@
 import express, { type Request, type Response } from "express";
-import { getAllCourses, getClassSchedule, getExamSchedule, getProjects, getTakenCourses, joinGroup, takeCourse } from "../services/mahasiswa";
+import { getAllCourses } from "../services/course";
+import { joinGroup } from "../services/groups";
+import { getTakenCourses, takeCourse } from "../services/mahasiswa";
+import { getProjects } from "../services/projects";
+import { getClassSchedule, getExamSchedule } from "../services/schedule";
 import { protect } from "../middleware/protect"
 import { requireStudent } from "../middleware/requireStudent";
 

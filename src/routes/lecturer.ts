@@ -1,6 +1,11 @@
 import express, { type Request, type Response } from "express";
 import { protect } from "../middleware/protect";
-import { addProject, checkScheduleConflict, findProject, getExamSchedule, getGroupDetail, getLatestActivity, getLecturer, getLecturerCourses, getLecturerProjectDetail, getSchedule, getStatistics, getWeeklyPresentations, saveGroup, saveGroupSchedule, saveRegistration } from "../services/lecturer";
+import { listLecturerClasses } from "../services/class";
+import { getGroupDetail, setGroupMembers as saveGroup } from "../services/groups";
+import { getLecturer, getLecturerStatistics as getStatistics } from "../services/lecturer";
+import { getUserActivities as getLatestActivity } from "../services/pengguna";
+import { createProject as addProject, findProject, getLecturerProjectDetail, saveRegistration } from "../services/projects";
+import { checkScheduleConflict, getLecturerExamSchedule as getExamSchedule, getLecturerTeachingSchedule as getSchedule, getWeeklyPresentations, saveGroupSchedule } from "../services/schedule";
 
 const router = express.Router();
 
@@ -78,7 +83,7 @@ router.get("/courses", protect, async (req: Request, res: Response) => {
             return res.status(404).json({ message: "Dosen not found" });
         }
 
-        return res.status(200).json(await getLecturerCourses(dosen.nidn));
+        return res.status(200).json(await listLecturerClasses(dosen.nidn));
     } catch {
         return res.status(500).json({ message: "Internal server error" });
     }
