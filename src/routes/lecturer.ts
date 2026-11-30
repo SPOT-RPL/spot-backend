@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from "express";
 import { protect } from "../middleware/protect";
-import { addProject, checkScheduleConflict, findProject, getExamSchedule, getGroupDetail, getLatestActivity, getLecturer, getLecturerCourses, getLecturerProjectDetail, getSchedule, getStatistics, getWeeklyPresentations, saveGroup, saveGroupSchedule, saveRegistration } from "../services/dosen";
+import { addProject, checkScheduleConflict, findProject, getExamSchedule, getGroupDetail, getLatestActivity, getLecturer, getLecturerCourses, getLecturerProjectDetail, getSchedule, getStatistics, getWeeklyPresentations, saveGroup, saveGroupSchedule, saveRegistration } from "../services/lecturer";
 
 const router = express.Router();
 
