@@ -3,6 +3,10 @@ import { getGroups } from "../services/project";
 
 const router = express.Router();
 
+router.get("/:projectId", async (req: Request, res: Response) => {
+	
+});
+
 router.get("/:projectId/groups", async (req: Request, res: Response) => {
 	const projectId = Number(req.params.projectId);
 

@@ -1,8 +1,15 @@
-import { password } from "bun";
 import prisma from "../lib/prisma.ts";
 import bcrypt from "bcrypt";
 import type { StatusPengguna } from "../../generated/prisma/enums.ts";
 import { randomBytes } from "node:crypto";
+
+export async function getAdmin(userUUID: string) {
+	return await prisma.admin.findUnique({
+		where: {
+			UUID: userUUID
+		}
+	});
+}
 
 ////////////////////////////////////////// dashboard //////////////////////////////////////////
 export async function getStatistics() {
@@ -426,52 +433,4 @@ export async function getAllUserActivity() {
     });
 
     return data;
-}
-
-//global
-export async function cekMahasiswa(npm: string, email: string) {
-    const mahasiswa = await prisma.pengguna.findFirst({
-        where: {
-            OR: [
-                { email: email },
-                {
-                    mahasiswa: {
-                        is: { npm: npm }
-                    }
-                }
-            ]
-        }
-    })
-
-    return mahasiswa !== null
-}
-
-export async function cekDosen(nidn : string){
-    const dosen = await prisma.lecturer.findFirst({
-        where : {
-            nidn : nidn
-        }
-    })
-
-    return dosen !== null
-}
-
-export async function getMahasiswa(userUUID: string) {
-    return await prisma.student.findUnique({
-        where: {
-            UUID: userUUID,
-        }, select: {
-            npm: true
-        }
-    })
-}
-
-export async function getDosen(userUUID: string) {
-    return await prisma.lecturer.findUnique({
-        where: {
-            UUID: userUUID,
-        }, select: {
-            nidn: true
-        }
-    })
 }

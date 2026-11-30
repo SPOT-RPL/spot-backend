@@ -12,7 +12,6 @@ router.get("/", protect, async (req: Request, res: Response) => {
 		})
 	}
 
-
 	const user = await getUser(req.UUID!);
 	let roleObj;
 
