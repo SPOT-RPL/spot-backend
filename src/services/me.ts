@@ -1,19 +1,22 @@
 import prisma from "../lib/prisma";
 
-type Role = "student" | "teacher" | "admin";
+export async function getUser(userUUID: string) {
+	return await prisma.pengguna.findUnique({ where: { UUID: userUUID } });
+}
 
-export async function getRole(userUUID: string): Promise<Role | undefined> {
-	if (await prisma.mahasiswa.findUnique({ where: { UUID: userUUID }})) {
-		return "student";
+export async function getUserRole(userUUID: string) {
+	const student = await prisma.student.findUnique({ where: { UUID: userUUID }});
+	if (student) {
+		return student;
 	}
 
-	if (await prisma.dosen.findUnique({ where: { UUID: userUUID }})) {
-		return "teacher";
+	const lecturer = await prisma.lecturer.findUnique({ where: { UUID: userUUID }});
+	if (lecturer) {
+		return lecturer;
 	}
 
-	if (await prisma.admin.findUnique({ where: { UUID: userUUID }})) {
-		return "admin";
+	const admin = await prisma.admin.findUnique({ where: { UUID: userUUID }});
+	if (admin) {
+		return admin;
 	}
-
-	return undefined;
 }

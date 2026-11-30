@@ -28,7 +28,7 @@ export async function getTakenCourses(npm: string) {
 }
 
 export async function getStudent(userUUID: string) {
-	return await prisma.mahasiswa.findUnique({
+	return await prisma.student.findUnique({
 		where: {
 			UUID: userUUID
 		}
@@ -284,4 +284,24 @@ export async function joinGroup(npm: string, groupId: number) {
 			id_kelompok: groupId
 		}
 	});
+}
+
+export async function isStudentEnrolled(npm: string, projectId: number) {
+	const project = await prisma.tugasBesar.findFirst({
+		where: {
+			id_tubes: projectId,
+			kelas: {
+				pengambilanMatakuliah: {
+					some: {
+						npm_mahasiswa: npm
+					}
+				}
+			}
+		},
+		select: {
+			id_tubes: true
+		}
+	});
+
+	return project !== null;
 }

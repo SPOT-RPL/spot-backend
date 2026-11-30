@@ -3,7 +3,11 @@ import { getGroups } from "../services/project";
 
 const router = express.Router();
 
-router.get("/project/:projectId/groups", async (req: Request, res: Response) => {
+router.get("/:projectId", async (req: Request, res: Response) => {
+
+});
+
+router.get("/:projectId/groups", async (req: Request, res: Response) => {
 	const projectId = Number(req.params.projectId);
 
 	if (!Number.isInteger(projectId) || projectId < 0) {
@@ -16,4 +20,5 @@ router.get("/project/:projectId/groups", async (req: Request, res: Response) => 
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
+
 export default router;
