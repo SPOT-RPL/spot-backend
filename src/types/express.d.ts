@@ -4,9 +4,9 @@ declare global {
     namespace Express {
         interface Request {
             UUID?: string;
-			role?: "student" | "teacher" | "admin";
+			role?: "student" | "lecturer" | "admin";
 			student?: Mahasiswa,
-			teacher?: Dosen,
+			lecturer?: Dosen,
 			admin?: Admin
         }
     }

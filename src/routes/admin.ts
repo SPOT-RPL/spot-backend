@@ -1,6 +1,6 @@
 
 import express, { type Request, type Response } from "express";
-import { getStatistikAdmin, getAktivitasTerakhir, getJadwalPresentasi, getAllAkunMahasiswa, tambahMahasiswa, editMahasiswa, getAllAkunDosen, tambahDosen, editDosen, gantiDosenPengampu, tambahMatakuliah, editMatakuliah, getAllAktivitasPengguna, cekMahasiswa, detailMahasiswa, detailDosen, cekDosen, detailMatakuliah } from "../services/admin";
+import { getStatistics, getLatestActivity, getPresentationSchedule, getAllStudent, addStudents, editStudent, getAllLecturer, addLecturer, editLecturer, gantiDosenPengampu, addCourse, editCourse, getAllUserActivity, cekMahasiswa, studentDetail, lecturerDetail, cekDosen, courseDetail } from "../services/admin";
 import { protect } from "../middleware/protect"
 import prisma from "../lib/prisma";
 import { getAllCourses } from "../services/mahasiswa";
@@ -11,7 +11,7 @@ const router = express.Router();
 //halaman dashboard
 router.get("/statistics", protect, async (req: Request, res: Response) => {
     try {
-        res.status(200).json(await getStatistikAdmin());
+        res.status(200).json(await getStatistics());
     } catch {
         res.status(500).json({ message: "Internal server error" });
     }
@@ -20,7 +20,7 @@ router.get("/statistics", protect, async (req: Request, res: Response) => {
 
 router.get("/latest-activity", protect, async (req: Request, res: Response) => {
     try {
-        res.status(200).json(await getAktivitasTerakhir());
+        res.status(200).json(await getLatestActivity());
     } catch {
         res.status(500).json({ message: "Internal server error" })
     }
@@ -28,7 +28,7 @@ router.get("/latest-activity", protect, async (req: Request, res: Response) => {
 
 router.get("/presentation-schedule", protect, async (req: Request, res: Response) => {
     try {
-        res.status(200).json(await getJadwalPresentasi())
+        res.status(200).json(await getPresentationSchedule())
     } catch {
         res.status(500).json({ message: "Internal server error" })
     }
@@ -37,13 +37,13 @@ router.get("/presentation-schedule", protect, async (req: Request, res: Response
 //halaman manajemen mahasiswa
 router.get("/student", protect, async (req: Request, res: Response) => {
     try {
-        res.status(200).json(await getAllAkunMahasiswa());
+        res.status(200).json(await getAllStudent());
     } catch {
         res.status(500).json({ message: "Internal server error" });
     }
 });
 
-router.post("/addStudent", protect, async (req: Request, res: Response) => {
+router.post("/student", protect, async (req: Request, res: Response) => {
     try {
         const { nama_lengkap, npm, email } = req.body;
 
@@ -55,7 +55,7 @@ router.post("/addStudent", protect, async (req: Request, res: Response) => {
             return res.status(409).json({ message: "Email or NPM already exist" })
         };
 
-        const data = res.json(await tambahMahasiswa(nama_lengkap, npm, email));
+        const data = res.json(await addStudents(nama_lengkap, npm, email));
         return res.status(201).json(data)
     } catch {
         return res.status(500).json({ message: "Internal server error" })
@@ -65,7 +65,7 @@ router.post("/addStudent", protect, async (req: Request, res: Response) => {
 router.get("/student/:npm", protect, async (req: Request, res: Response) => {
     try {
         const npm = req.params.npm as string;
-        const mahasiswa = await detailMahasiswa(npm);
+        const mahasiswa = await studentDetail(npm);
 
         if (!mahasiswa) {
             return res.status(404).json({
@@ -84,7 +84,6 @@ router.get("/student/:npm", protect, async (req: Request, res: Response) => {
 router.put("/student/:npm", protect, async (req: Request, res: Response) => {
     try {
         const npmLama = req.params.npm as string;
-
         const { nama_lengkap, npmBaru, email, statusPengguna, idKelasDihapus } = req.body;
 
         if (!nama_lengkap || !npmBaru || !email || !statusPengguna) {
@@ -93,7 +92,7 @@ router.put("/student/:npm", protect, async (req: Request, res: Response) => {
             });
         }
 
-        const mahasiswa = await detailMahasiswa(npmLama);
+        const mahasiswa = await studentDetail(npmLama);
 
         if (!mahasiswa) {
             return res.status(404).json({
@@ -102,7 +101,7 @@ router.put("/student/:npm", protect, async (req: Request, res: Response) => {
         }
 
         return res.status(200).json(
-            await editMahasiswa(nama_lengkap, npmBaru, npmLama, email, statusPengguna, idKelasDihapus ?? []));
+            await editStudent(nama_lengkap, npmBaru, npmLama, email, statusPengguna, idKelasDihapus ?? []));
 
     } catch {
         return res.status(500).json({
@@ -114,13 +113,13 @@ router.put("/student/:npm", protect, async (req: Request, res: Response) => {
 //halaman manajemen dosen
 router.get("/lecturer", protect, async (req: Request, res: Response) => {
     try {
-        return res.status(200).json(await getAllAkunDosen());
+        return res.status(200).json(await getAllLecturer());
     } catch {
         return res.status(500).json({ message: "Internal server error" })
     }
 });
 
-router.post("/add-lecturer", protect, async (req: Request, res: Response) => {
+router.post("/lecturer", protect, async (req: Request, res: Response) => {
     try {
         const { nama_lengkap, nidn, email } = req.body;
 
@@ -132,17 +131,17 @@ router.post("/add-lecturer", protect, async (req: Request, res: Response) => {
             return res.status(409).json({ message: "Email or NIDN already exists" })
         }
 
-        const data = await tambahDosen(nama_lengkap, nidn, email);
+        const data = await addLecturer(nama_lengkap, nidn, email);
         return res.status(200).json(data);
     } catch {
         return res.status(500).json({ message: "Internal server error" })
     }
 });
 
-router.get("/dosen/:nidn", protect, async (req: Request, res: Response) => {
+router.get("/lecturer/:nidn", protect, async (req: Request, res: Response) => {
     try {
         const nidn = req.params.nidn as string;
-        const dosen = await detailDosen(nidn);
+        const dosen = await lecturerDetail(nidn);
 
         if (!dosen) {
             return res.status(404).json({ message: "Lecturer not found" });
@@ -155,7 +154,7 @@ router.get("/dosen/:nidn", protect, async (req: Request, res: Response) => {
     }
 });
 
-router.put("/dosen/:nidn", protect, async (req: Request, res: Response) => {
+router.put("/lecturer/:nidn", protect, async (req: Request, res: Response) => {
     try {
         const nidnLama = req.params.nidn as string;
 
@@ -165,14 +164,14 @@ router.put("/dosen/:nidn", protect, async (req: Request, res: Response) => {
             return res.status(400).json({ message: "All fields are required" });
         }
 
-        const dosen = await detailDosen(nidnLama);
+        const dosen = await lecturerDetail(nidnLama);
 
         if (!dosen) {
             return res.status(404).json({ message: "Lecturer not found" });
         }
 
         return res.status(200).json(
-            await editDosen(nama_lengkap, nidnBaru, nidnLama, email, statusPengguna)
+            await editLecturer(nama_lengkap, nidnBaru, nidnLama, email, statusPengguna)
         );
 
     } catch {
@@ -203,7 +202,7 @@ router.post("/courses", protect, async (req: Request, res: Response) => {
             return res.status(400).json({ message: "All fields are required" });
         }
 
-        if (await detailMatakuliah(kodeMk)) {
+        if (await courseDetail(kodeMk)) {
             return res.status(409).json({ message: "Course already exists" });
         }
 
@@ -211,7 +210,7 @@ router.post("/courses", protect, async (req: Request, res: Response) => {
             return res.status(404).json({ message: "Lecturer not found" });
         }
 
-        const data = await tambahMatakuliah(kodeMk, namaMk, namaKelas, nidn);
+        const data = await addCourse(kodeMk, namaMk, namaKelas, nidn);
         return res.status(201).json(data);
     } catch (error) {
         console.error(error);
@@ -222,7 +221,7 @@ router.post("/courses", protect, async (req: Request, res: Response) => {
 router.get("/courses/:kodeMk", protect, async (req: Request, res: Response) => {
     try {
         const kodeMk = req.params.kodeMk as string;
-        const course = await detailMatakuliah(kodeMk);
+        const course = await courseDetail(kodeMk);
 
         if (!course) {
             return res.status(404).json({ message: "Course not found" });
@@ -236,9 +235,9 @@ router.get("/courses/:kodeMk", protect, async (req: Request, res: Response) => {
 });
 
 //halaman aktivitas pengguna
-router.get("/aktivitasPengguna", protect, async (req: Request, res: Response) => {
+router.get("/user-activity", protect, async (req: Request, res: Response) => {
     try {
-        return res.status(200).json(await getAllAktivitasPengguna());
+        return res.status(200).json(await getAllUserActivity());
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: "Internal server error" });

@@ -1,11 +1,18 @@
-import { password } from "bun";
 import prisma from "../lib/prisma.ts";
 import bcrypt from "bcrypt";
 import type { StatusPengguna } from "../../generated/prisma/enums.ts";
 import { randomBytes } from "node:crypto";
 
+export async function getAdmin(userUUID: string) {
+	return await prisma.admin.findUnique({
+		where: {
+			UUID: userUUID
+		}
+	});
+}
+
 ////////////////////////////////////////// dashboard //////////////////////////////////////////
-export async function getStatistikAdmin() {
+export async function getStatistics() {
     const data = {
         jumlahDosen: await prisma.lecturer.count(),
         jumlahMahasiswa: await prisma.student.count(),
@@ -17,7 +24,7 @@ export async function getStatistikAdmin() {
 }
 
 
-export async function getAktivitasTerakhir() {
+export async function getLatestActivity() {
     const data = await prisma.aktivitas.findMany({
         select: {
             jenis_aktivitas: true,
@@ -36,7 +43,7 @@ export async function getAktivitasTerakhir() {
     return data;
 }
 
-export async function getJadwalPresentasi() {
+export async function getPresentationSchedule() {
     const data = await prisma.jadwalPresentasi.findMany({
         select: {
             tanggal: true,
@@ -79,7 +86,7 @@ export async function getJadwalPresentasi() {
 }
 
 ////////////////////////////////////////// Manajemen Akun Siswa //////////////////////////////////////////
-export async function getAllAkunMahasiswa() {
+export async function getAllStudent() {
     const data = await prisma.student.findMany({
         select: {
             pengguna: {
@@ -96,7 +103,7 @@ export async function getAllAkunMahasiswa() {
     return data;
 }
 
-export async function tambahMahasiswa(nama_lengkap: string, npm: string, email: string) {
+export async function addStudents(nama_lengkap: string, npm: string, email: string) {
     const passwordAwal = randomBytes(12).toString("base64");
 
     const hashedPassword = await bcrypt.hash(passwordAwal, 12);
@@ -128,7 +135,7 @@ export async function tambahMahasiswa(nama_lengkap: string, npm: string, email: 
     return data;
 }
 
-export async function detailMahasiswa(npm: string) {
+export async function studentDetail(npm: string) {
     const data = await prisma.student.findUnique({
         where: {
             npm: npm
@@ -160,7 +167,7 @@ export async function detailMahasiswa(npm: string) {
     return data;
 }
 
-export async function editMahasiswa(nama_lengkap: string, npmBaru: string, npmLama: string, email: string, statusPengguna: StatusPengguna, idKelasDihapus: number[]) {
+export async function editStudent(nama_lengkap: string, npmBaru: string, npmLama: string, email: string, statusPengguna: StatusPengguna, idKelasDihapus: number[]) {
     const deleted = await prisma.pengambilanMatakuliah.deleteMany({
         where: {
             npm_mahasiswa: npmLama,
@@ -191,7 +198,7 @@ export async function editMahasiswa(nama_lengkap: string, npmBaru: string, npmLa
 }
 
 ////////////////////////////////////////// Manajemen Akun Dosen //////////////////////////////////////////
-export async function getAllAkunDosen() {
+export async function getAllLecturer() {
     const data = await prisma.lecturer.findMany({
         select: {
             pengguna: {
@@ -208,7 +215,7 @@ export async function getAllAkunDosen() {
     return data;
 }
 
-export async function tambahDosen(nama_lengkap: string, nidn: string, email: string) {
+export async function addLecturer(nama_lengkap: string, nidn: string, email: string) {
     const passwordAwal = randomBytes(12).toString("base64");
 
     const hashedPassword = await bcrypt.hash(passwordAwal, 12);
@@ -240,7 +247,7 @@ export async function tambahDosen(nama_lengkap: string, nidn: string, email: str
     return data;
 }
 
-export async function detailDosen(nidn: string) {
+export async function lecturerDetail(nidn: string) {
     const data = await prisma.lecturer.findUnique({
         where: {
             nidn: nidn
@@ -268,7 +275,7 @@ export async function detailDosen(nidn: string) {
     return data;
 }
 
-export async function editDosen(nama_lengkap: string, nidnBaru: string, nidnLama: string, email: string, statusPengguna: StatusPengguna) {
+export async function editLecturer(nama_lengkap: string, nidnBaru: string, nidnLama: string, email: string, statusPengguna: StatusPengguna) {
     const data = await prisma.lecturer.update({
         where: {
             nidn: nidnLama
@@ -299,7 +306,7 @@ export async function gantiDosenPengampu(idKelas: number, nidnDosenBaru: string)
 }
 
 ////////////////////////////////////////// Manajemen Matakuliah //////////////////////////////////////////
-export async function getAllMatakuliah(){
+export async function getAllCourse(){
     return await prisma.matakuliah.findMany({
        select : {
         nama_mk : true,
@@ -322,7 +329,7 @@ export async function getAllMatakuliah(){
 }
 
 
-export async function tambahMatakuliah(
+export async function addCourse(
     kodeMk: string,
     namaMk: string,
     namaKelas: string,
@@ -351,7 +358,7 @@ export async function tambahMatakuliah(
     return data;
 }
 
-export async function editMatakuliah(kodeMk: string, namaMkBaru: string, idKelas: number, namaKelasBaru: string) {
+export async function editCourse(kodeMk: string, namaMkBaru: string, idKelas: number, namaKelasBaru: string) {
     const data = await prisma.matakuliah.update({
         where: {
             kode_mk: kodeMk
@@ -377,7 +384,7 @@ export async function editMatakuliah(kodeMk: string, namaMkBaru: string, idKelas
     return data;
 }
 
-export async function detailMatakuliah(kode_mk : string){
+export async function courseDetail(kode_mk : string){
     const data = await prisma.matakuliah.findUnique({
         where : {
             kode_mk :kode_mk,
@@ -406,7 +413,7 @@ export async function detailMatakuliah(kode_mk : string){
 }
 
 ////////////////////////////////////////// Halaman Aktivitas Pengguna //////////////////////////////////////////
-export async function getAllAktivitasPengguna() {
+export async function getAllUserActivity() {
     const data = await prisma.aktivitas.findMany({
         select: {
             id_aktivitas: true,
@@ -426,52 +433,4 @@ export async function getAllAktivitasPengguna() {
     });
 
     return data;
-}
-
-//global
-export async function cekMahasiswa(npm: string, email: string) {
-    const mahasiswa = await prisma.pengguna.findFirst({
-        where: {
-            OR: [
-                { email: email },
-                {
-                    mahasiswa: {
-                        is: { npm: npm }
-                    }
-                }
-            ]
-        }
-    })
-
-    return mahasiswa !== null
-}
-
-export async function cekDosen(nidn : string){
-    const dosen = await prisma.lecturer.findFirst({
-        where : {
-            nidn : nidn
-        }
-    })
-
-    return dosen !== null
-}
-
-export async function getMahasiswa(userUUID: string) {
-    return await prisma.student.findUnique({
-        where: {
-            UUID: userUUID,
-        }, select: {
-            npm: true
-        }
-    })
-}
-
-export async function getDosen(userUUID: string) {
-    return await prisma.lecturer.findUnique({
-        where: {
-            UUID: userUUID,
-        }, select: {
-            nidn: true
-        }
-    })
 }
