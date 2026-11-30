@@ -7,3 +7,19 @@ export async function getLecturer(userUUID: string) {
 		}
 	});
 }
+
+export async function isLecturerManages(nidn: string, projectId: number) {
+	const project = await prisma.tugasBesar.findFirst({
+		where: {
+			id_tubes: projectId,
+			kelas: {
+				nidn: nidn
+			}
+		},
+		select: {
+			id_tubes: true
+		}
+	});
+
+	return project !== null;
+}
