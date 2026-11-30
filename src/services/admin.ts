@@ -1,7 +1,14 @@
-import { password } from "bun";
 import prisma from "../lib/prisma.ts";
 import { randomBytes } from "node:crypto";
 import type { StatusPengguna } from "../../generated/prisma/enums.ts";
+
+export async function getAdmin(userUUID: string) {
+	return await prisma.admin.findUnique({
+		where: {
+			UUID: userUUID
+		}
+	});
+}
 
 ////////////////////////////////////////// dashboard //////////////////////////////////////////
 export async function getStatistikAdmin() {
@@ -14,7 +21,6 @@ export async function getStatistikAdmin() {
 
     return data;
 }
-
 
 export async function getAktivitasTerakhir() {
     const data = await prisma.aktivitas.findMany({

@@ -157,3 +157,23 @@ export async function joinGroup(npm: string, groupId: number) {
 		}
 	});
 }
+
+export async function isStudentEnrolled(npm: string, projectId: number) {
+	const project = await prisma.tugasBesar.findFirst({
+		where: {
+			id_tubes: projectId,
+			kelas: {
+				pengambilanMatakuliah: {
+					some: {
+						npm_mahasiswa: npm
+					}
+				}
+			}
+		},
+		select: {
+			id_tubes: true
+		}
+	});
+
+	return project !== null;
+}
