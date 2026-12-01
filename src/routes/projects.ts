@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from "express";
-import { getGroups, getProject } from "../services/project.ts";
+import { getProjectGroups, getProject } from "../services/project.ts";
 import { protect } from "../middleware/protect.ts";
 import { requireProjectAccess } from "../middleware/requireProjectAccess.ts";
 
@@ -31,7 +31,7 @@ router.get("/:projectId/groups", protect, requireProjectAccess, async (req: Requ
 	}
 
 	try {
-		res.status(200).json(await getGroups(projectId));
+		res.status(200).json(await getProjectGroups(projectId));
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}

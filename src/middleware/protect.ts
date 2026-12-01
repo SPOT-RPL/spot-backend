@@ -1,9 +1,9 @@
 import { type RequestHandler } from "express";
 import { verifyAccessToken } from "../lib/jwt";
-import { getStudent } from "../services/mahasiswa";
+import { getStudent } from "../services/student";
 import { getLecturer } from "../services/lecturer";
 import { getAdmin } from "../services/admin";
-import { getUser } from "../services/me";
+import { getUser } from "../services/user";
 
 export const protect: RequestHandler = async (req, res, next) => {
 	try {

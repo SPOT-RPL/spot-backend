@@ -4,11 +4,13 @@ import XLSX from "xlsx";
 import { protect } from "../middleware/protect"
 import { requireRole } from "../middleware/requireRole";
 import { getStatistics, getLatestActivity, getPresentationSchedule, getAllStudent, editStudent, getAllLecturer, addLecturer, editLecturer, addCourse, getAllUserActivity, studentDetail, lecturerDetail, courseDetail } from "../services/admin";
-import { createStudent, getAllCourses, getStudent } from "../services/mahasiswa";
+import { createStudent, getAllCourses, getStudent } from "../services/student";
 import { createLecturer, getLecturer } from "../services/lecturer";
-import { createCourse } from "../services/courses";
+import { createCourse } from "../services/course";
 
 const router = express.Router();
+
+router.use(protect, requireRole("admin"));
 
 const upload = multer({
 	storage: multer.memoryStorage(),
@@ -26,7 +28,7 @@ const upload = multer({
 
 //halaman dashboard
 // Obtain overall statistics
-router.get("/statistics", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/statistics", async (_req: Request, res: Response) => {
 	try {
 		res.status(200).json(await getStatistics());
 	} catch {
@@ -34,7 +36,7 @@ router.get("/statistics", protect, requireRole("admin"), async (req: Request, re
 	}
 });
 
-router.get("/latest-activity", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/latest-activity", async (_req: Request, res: Response) => {
 	try {
 		res.status(200).json(await getLatestActivity());
 	} catch {
@@ -42,7 +44,7 @@ router.get("/latest-activity", protect, requireRole("admin"), async (req: Reques
 	}
 });
 
-router.get("/presentation-schedule", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/presentation-schedule", async (_req: Request, res: Response) => {
 	try {
 		res.status(200).json(await getPresentationSchedule())
 	} catch {
@@ -51,7 +53,7 @@ router.get("/presentation-schedule", protect, requireRole("admin"), async (req: 
 });
 
 //halaman manajemen mahasiswa
-router.get("/student", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/student", async (_req: Request, res: Response) => {
 	try {
 		res.status(200).json(await getAllStudent());
 	} catch {
@@ -59,7 +61,7 @@ router.get("/student", protect, requireRole("admin"), async (req: Request, res: 
 	}
 });
 
-router.post("/student", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.post("/student", async (req: Request, res: Response) => {
 	try {
 		const { npm, email, fullName } = req.body;
 
@@ -112,11 +114,11 @@ function createFileUploadEndpoint<Row>(createFunction: (data: Row) => Promise<un
 
 router.post(
 	"/student/import-file",
-	protect, requireRole("admin"), upload.single("file"),
+	upload.single("file"),
 	createFileUploadEndpoint(createStudent, "Imported student accounts")
 );
 
-router.get("/student/:npm", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/student/:npm", async (req: Request, res: Response) => {
 	try {
 		const npm = req.params.npm as string;
 		const mahasiswa = await studentDetail(npm);
@@ -135,7 +137,7 @@ router.get("/student/:npm", protect, requireRole("admin"), async (req: Request, 
 	}
 });
 
-router.put("/student/:npm", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.put("/student/:npm", async (req: Request, res: Response) => {
 	try {
 		const npmLama = req.params.npm as string;
 		const { nama_lengkap, npmBaru, email, statusPengguna, idKelasDihapus } = req.body;
@@ -165,7 +167,7 @@ router.put("/student/:npm", protect, requireRole("admin"), async (req: Request, 
 });
 
 //halaman manajemen dosen
-router.get("/lecturer", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/lecturer", async (_req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getAllLecturer());
 	} catch {
@@ -173,7 +175,7 @@ router.get("/lecturer", protect, requireRole("admin"), async (req: Request, res:
 	}
 });
 
-router.post("/lecturer", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.post("/lecturer", async (req: Request, res: Response) => {
 	try {
 		const { nama_lengkap, nidn, email } = req.body;
 
@@ -192,7 +194,7 @@ router.post("/lecturer", protect, requireRole("admin"), async (req: Request, res
 	}
 });
 
-router.get("/lecturer/:nidn", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/lecturer/:nidn", async (req: Request, res: Response) => {
 	try {
 		const nidn = req.params.nidn as string;
 		const dosen = await lecturerDetail(nidn);
@@ -208,7 +210,7 @@ router.get("/lecturer/:nidn", protect, requireRole("admin"), async (req: Request
 	}
 });
 
-router.put("/lecturer/:nidn", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 	try {
 		const nidnLama = req.params.nidn as string;
 
@@ -235,13 +237,13 @@ router.put("/lecturer/:nidn", protect, requireRole("admin"), async (req: Request
 
 router.post(
 	"/lecturer/import-file",
-	protect, requireRole("admin"), upload.single("file"),
+	upload.single("file"),
 	createFileUploadEndpoint(createLecturer, "Imported lecturer accounts")
 );
 
 // Course management
 
-router.get("/courses", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/courses", async (_req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getAllCourses());
 	} catch {
@@ -249,7 +251,7 @@ router.get("/courses", protect, requireRole("admin"), async (req: Request, res: 
 	}
 })
 
-router.post("/courses", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.post("/courses", async (req: Request, res: Response) => {
 	try {
 		const { kodeMk, namaMk, namaKelas, nidn } = req.body;
 
@@ -273,7 +275,7 @@ router.post("/courses", protect, requireRole("admin"), async (req: Request, res:
 	}
 });
 
-router.get("/courses/:kodeMk", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/courses/:kodeMk", async (req: Request, res: Response) => {
 	try {
 		const kodeMk = req.params.kodeMk as string;
 		const course = await courseDetail(kodeMk);
@@ -296,7 +298,7 @@ router.post(
 );
 
 //halaman aktivitas pengguna
-router.get("/user-activity", protect, requireRole("admin"), async (req: Request, res: Response) => {
+router.get("/user-activity", async (_req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getAllUserActivity());
 	} catch (error) {
