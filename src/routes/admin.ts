@@ -1,13 +1,28 @@
 import express, { type Request, type Response } from "express";
 import multer from "multer";
 import XLSX from "xlsx";
-import { getStatistics, getLatestActivity, getPresentationSchedule, getAllStudent, editStudent, getAllLecturer, addLecturer, editLecturer, gantiDosenPengampu, addCourse, editCourse, getAllUserActivity, studentDetail, lecturerDetail, cekDosen, courseDetail } from "../services/admin";
 import { protect } from "../middleware/protect"
-import { createStudent, getAllCourses, getStudent } from "../services/mahasiswa";
 import { requireRole } from "../middleware/requireRole";
+import { getStatistics, getLatestActivity, getPresentationSchedule, getAllStudent, editStudent, getAllLecturer, addLecturer, editLecturer, addCourse, getAllUserActivity, studentDetail, lecturerDetail, courseDetail } from "../services/admin";
+import { createStudent, getAllCourses, getStudent } from "../services/mahasiswa";
+import { createLecturer, getLecturer } from "../services/lecturer";
+import { createCourse } from "../services/courses";
 
 const router = express.Router();
 
+const upload = multer({
+	storage: multer.memoryStorage(),
+	limits: { fileSize: 10 * 1024 * 1024 },
+	fileFilter: (_req, file, cb) => {
+		const allowedExtensions = /\.(csv|xlsx|xls)$/i;
+
+		if (allowedExtensions.test(file.originalname)) {
+			cb(null, true);
+		} else {
+			cb(new Error("Only CSV and Excel files are allowed"));
+		}
+	}
+})
 
 //halaman dashboard
 // Obtain overall statistics
@@ -62,61 +77,44 @@ router.post("/student", protect, requireRole("admin"), async (req: Request, res:
 	}
 });
 
-const upload = multer({
-	storage: multer.memoryStorage(),
-	limits: { fileSize: 10 * 1024 * 1024 },
-	fileFilter: (req, file, cb) => {
-		const allowedExtensions = /\.(csv|xlsx|xls)$/i;
 
-		if (allowedExtensions.test(file.originalname)) {
-			cb(null, true);
-		} else {
-			cb(new Error("Only CSV and Excel files are allowed"));
+function createFileUploadEndpoint<Row>(createFunction: (data: Row) => Promise<unknown>, successMessage: string) {
+	return async (req: Request, res: Response) => {
+		try {
+			if (!req.file) {
+				return res.status(400).json({ message: "No file provided" });
+			}
+
+			const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
+			const sheetName = workbook.SheetNames[0]!;
+			const worksheet = workbook.Sheets[sheetName]!;
+
+			const rows = XLSX.utils.sheet_to_json<Row>(worksheet, {
+				defval: null,
+				raw: false,
+			});
+
+			if (rows.length === 0) {
+				return res.status(400).json({ message: "Uploaded empty file" });
+			}
+
+			await Promise.all(rows.map((d) => createFunction(d)));
+
+			return res.status(200).json({
+				message: successMessage,
+				rowsCreated: rows.length
+			})
+		} catch {
+			return res.status(500).json({ message: "Internal server error" });
 		}
-	}
-})
-
-interface StudentSheetRow {
-	npm: string;
-	email: string;
-	fullname: string;
+	};
 }
 
-router.post("/student-import-file", protect, requireRole("admin"), upload.single("file"), async (req: Request, res: Response) => {
-	try {
-		if (!req.file) {
-			return res.status(400).json({ message: "No file provided" });
-		}
-
-		const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
-		const sheetName = workbook.SheetNames[0]!;
-		const worksheet = workbook.Sheets[sheetName]!;
-
-		const rows = XLSX.utils.sheet_to_json<StudentSheetRow>(worksheet, {
-			defval: null,
-			raw: false,
-		});
-
-		if (rows.length === 0) {
-			return res.status(400).json({ message: "Uploaded empty file" });
-		}
-
-		const studentData = rows.map((row) => ({
-			npm: String(row.npm || "").trim(),
-			email: String(row.email || "").trim(),
-			fullName: String(row.fullname || "").trim(),
-		}));
-
-		await Promise.all(studentData.map((d) => createStudent(d)));
-
-		return res.status(200).json({
-			message: "Imported student accounts",
-			rowsCreated: rows.length
-		})
-	} catch {
-		return res.status(500).json({ message: "Internal server error" });
-	}
-})
+router.post(
+	"/student/import-file",
+	protect, requireRole("admin"), upload.single("file"),
+	createFileUploadEndpoint(createStudent, "Imported student accounts")
+);
 
 router.get("/student/:npm", protect, requireRole("admin"), async (req: Request, res: Response) => {
 	try {
@@ -183,7 +181,7 @@ router.post("/lecturer", protect, requireRole("admin"), async (req: Request, res
 			return res.status(400).json({ message: "All fields is required" })
 		}
 
-		if (await cekDosen(nidn)) {
+		if (await getLecturer({ nidn: nidn })) {
 			return res.status(409).json({ message: "Email or NIDN already exists" })
 		}
 
@@ -235,11 +233,17 @@ router.put("/lecturer/:nidn", protect, requireRole("admin"), async (req: Request
 	}
 });
 
+router.post(
+	"/lecturer/import-file",
+	protect, requireRole("admin"), upload.single("file"),
+	createFileUploadEndpoint(createLecturer, "Imported lecturer accounts")
+);
 
-//halaman manajemen matakuliah
+// Course management
+
 router.get("/courses", protect, requireRole("admin"), async (req: Request, res: Response) => {
 	try {
-		return res.status(200).json(await getAllCourses);
+		return res.status(200).json(await getAllCourses());
 	} catch {
 		return res.status(500).json({ message: "Internal server error" })
 	}
@@ -257,7 +261,7 @@ router.post("/courses", protect, requireRole("admin"), async (req: Request, res:
 			return res.status(409).json({ message: "Course already exists" });
 		}
 
-		if (!await cekDosen(nidn)) {
+		if (!await getLecturer({ nidn })) {
 			return res.status(404).json({ message: "Lecturer not found" });
 		}
 
@@ -284,6 +288,12 @@ router.get("/courses/:kodeMk", protect, requireRole("admin"), async (req: Reques
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
+
+router.post(
+	"/courses/import-file",
+	protect, requireRole("admin"),
+	createFileUploadEndpoint(createCourse, "Imported courses")
+);
 
 //halaman aktivitas pengguna
 router.get("/user-activity", protect, requireRole("admin"), async (req: Request, res: Response) => {

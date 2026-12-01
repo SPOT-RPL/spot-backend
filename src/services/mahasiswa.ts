@@ -1,8 +1,7 @@
-import { randomBytes, randomInt } from "node:crypto";
-import type { Prisma, Student } from "../../generated/prisma/client.ts";
 import prisma from "../lib/prisma.ts";
-import { createUser, type UserCreateInput } from "./pengguna.ts";
-import type { password } from "bun";
+import { randomInt } from "node:crypto";
+import { createUser } from "./pengguna.ts";
+import type { Student } from "../../generated/prisma/client.ts";
 
 export async function getAllCourses() {
 	return await prisma.matakuliah.findMany({
@@ -37,8 +36,8 @@ export type StudentFilter = {
 	userUUID?: string
 }
 
-export function getStudent(userUUID: string): Promise<Student | null>;
-export function getStudent(filter: StudentFilter): Promise<Student | null>;
+export async function getStudent(userUUID: string): Promise<Student | null>;
+export async function getStudent(filter: StudentFilter): Promise<Student | null>;
 export async function getStudent(input: string | StudentFilter): Promise<Student | null> {
 	if (typeof input === "string") {
 		const userUUID = input;
