@@ -4,7 +4,7 @@ import { getStudent } from "../services/student";
 import { getLecturer } from "../services/lecturer";
 import { getAdmin } from "../services/admin";
 import { getUser } from "../services/user";
-
+import {getUserByUUID} from "../services/user";
 export const protect: RequestHandler = async (req, res, next) => {
 	try {
 		const authHeader = req.headers.authorization;
@@ -22,7 +22,7 @@ export const protect: RequestHandler = async (req, res, next) => {
 
 		req.UUID = decoded.sub;
 
-		const user = await getUser(req.UUID);
+		const user = await getUserByUUID(req.UUID);
 
 		if (!user) {
 			return res.status(401).json({ message: "Not authorized" })

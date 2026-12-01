@@ -7,7 +7,9 @@ const SALT_ROUNDS = 12;
 export async function getUser(email: string): Promise<Pengguna | null> {
 	return await prisma.pengguna.findUnique({ where: { email: email } });
 }
-
+export async function getUserByUUID(uuid: string): Promise<Pengguna | null> {
+	return await prisma.pengguna.findUnique({where: {UUID: uuid} });
+}
 export async function changeUserPassword(UUID: string, newPassword: string): Promise<boolean> {
 	const hashedPassword = await bcrypt.hash(newPassword, SALT_ROUNDS);
 	const changedRows: number = (await prisma.pengguna.updateMany({

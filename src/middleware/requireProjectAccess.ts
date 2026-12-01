@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { isStudentEnrolled } from "../services/mahasiswa";
+import { isStudentEnrolled } from "../services/student.ts";
 import { isLecturerManages } from "../services/lecturer";
 
 export const requireProjectAccess: RequestHandler = async (req, res, next) => {

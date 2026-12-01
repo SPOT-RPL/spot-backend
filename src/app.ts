@@ -1,7 +1,7 @@
 import express, { type Express } from "express";
 import health from "./routes/health.ts"
 import auth from "./routes/auth.ts"
-import student from "./routes/mahasiswa.ts"
+import student from "./routes/student.ts"
 import admin from "./routes/admin.ts"
 import projects from "./routes/projects.ts"
 import me from "./routes/me.ts"
