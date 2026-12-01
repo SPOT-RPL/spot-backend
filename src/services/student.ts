@@ -1,4 +1,4 @@
-import prisma from "../lib/prisma.ts";
+import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
 import { createUser } from "./user.ts";
 import type { Student } from "../../generated/prisma/client.ts";

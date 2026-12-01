@@ -1,6 +1,6 @@
 import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
-import { createUser } from "./user.ts";
+import { createUser } from "./user";
 import type { Lecturer } from "../../generated/prisma/client";
 
 export type LecturerFilter = {
