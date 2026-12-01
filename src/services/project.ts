@@ -1,31 +1,56 @@
 import prisma from "../lib/prisma.ts";
 
-export async function getGroups(projectId: number) {
-	return await prisma.tugasBesar.findMany({
+export async function getProject(projectId: number) {
+	return await prisma.tugasBesar.findFirst({
 		where: {
 			id_tubes: projectId
 		},
 		include: {
-			kelas:{
-				include:{
-					nama_kelas:true,
-			    	dosen:{
-						include:{
-							pengguna:{
-								select:{
-									nama_lengkap:true,
+			kelas: {
+				include: {
+					dosen: {
+						select: {
+							pengguna: {
+								select: {
+									nama_lengkap: true,
+									email: true
 								}
 							}
 						}
 					}
 				}
-			},
-			kelompok: {
+			}
+		}
+	});
+}
+
+export async function getProjectGroups(projectId: number) {
+	const results = await prisma.kelompok.findMany({
+		where: {
+			id_tubes: projectId
+		},
+		include: {
+			jadwalPresentasi: {
 				include: {
-					jadwalPresentasi: true,
-					anggotaKelompok: true
+					ruangan: true
+				}
+			},
+			anggotaKelompok: {
+				include: {
+					mahasiswa: {
+						select: {
+							pengguna: {
+								select: {
+									nama_lengkap: true,
+									email: true
+								}
+							}
+						}
+					}
 				}
 			}
 		}
 	})
+
+	return results;
 }

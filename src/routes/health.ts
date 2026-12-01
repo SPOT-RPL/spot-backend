@@ -3,7 +3,7 @@ import prisma from "../lib/prisma.ts";
 
 const router: Router = express.Router();
 
-enum HealthStatus { Healthy = "healthy", Unhealthy = "unhealthy" }
+type HealthStatus = "healthy" | "unhealthy";
 
 interface HealthCheck {
 	status: HealthStatus,
@@ -17,12 +17,12 @@ async function databaseCheck(): Promise<HealthCheck> {
 	try {
 		await prisma.$queryRawUnsafe("SELECT 1");
 		return {
-			status: HealthStatus.Healthy,
+			status: "healthy",
 			latency_ms: Date.now() - start_ms
 		}
 	} catch (error) {
 		return {
-			status: HealthStatus.Unhealthy,
+			status: "unhealthy",
 			latency_ms: Date.now() - start_ms,
 			error: error instanceof Error ? error.message : String(error)
 		}
@@ -32,11 +32,9 @@ async function databaseCheck(): Promise<HealthCheck> {
 
 router.get("/", async (_req: Request, res: Response) => {
 	const databaseHealth = await databaseCheck();
-	if (databaseHealth.status === HealthStatus.Healthy) {
-		res.status(200).json(databaseHealth);
-	} else {
-		res.status(503).json(databaseHealth);
-	}
+	return res
+		.status(databaseHealth.status === "healthy" ? 200 : 503)
+		.json(databaseHealth);
 })
 
 export default router;
