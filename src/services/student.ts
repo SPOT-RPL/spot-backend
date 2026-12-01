@@ -1,6 +1,6 @@
-import prisma from "../lib/prisma.ts";
+import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
-import { createUser } from "./pengguna.ts";
+import { createUser } from "./user";
 import type { Student } from "../../generated/prisma/client.ts";
 
 export async function getAllCourses() {
