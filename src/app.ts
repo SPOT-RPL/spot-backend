@@ -5,6 +5,7 @@ import student from "./routes/mahasiswa.ts"
 import admin from "./routes/admin.ts"
 import projects from "./routes/projects.ts"
 import me from "./routes/me.ts"
+import lecturer from "./routes/lecturer.ts"
 import { errorHandler } from "./middleware/errorHandler.ts";
 import { notFoundHandler } from "./middleware/notFoundHandler.ts";
 import { logger } from "./middleware/logger.ts";
@@ -22,6 +23,7 @@ app.use("/api/student", student);
 app.use("/api/admin", admin);
 app.use("/api/projects", projects);
 app.use("/api/me", me);
+app.use("/api/lecturer", lecturer)
 
 // Middleware
 app.use(notFoundHandler);

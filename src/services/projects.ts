@@ -1,13 +1,6 @@
 import type { Admin, Lecturer, Student } from "../../generated/prisma/client.ts";
 import prisma from "../lib/prisma.ts";
 
-export async function canAccess(projectId: number, student?: Student, lecturer?: Lecturer, admin?: Admin) {
-	const [studentAccess, lecturerAccess] = await Promise.all([
-		student ? isStudentEnrolled(student?.npm, projectId) : false,
-		lecturer ? 
-	]);
-}
-
 export async function findProject(nidn: string, namaTugasBesar: string) {
     return await prisma.tugasBesar.findMany({
         where: {
