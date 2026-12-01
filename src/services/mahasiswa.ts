@@ -1,15 +1,19 @@
+import { randomBytes, randomInt } from "node:crypto";
+import type { Prisma, Student } from "../../generated/prisma/client.ts";
 import prisma from "../lib/prisma.ts";
+import { createUser, type UserCreateInput } from "./pengguna.ts";
+import type { password } from "bun";
 
 export async function getAllCourses() {
-    return await prisma.matakuliah.findMany({
-        include: {
-            kelas: {}
-        }
-    });
+	return await prisma.matakuliah.findMany({
+		include: {
+			kelas: {}
+		}
+	});
 }
 
 export async function getTakenCourses(npm: string) {
-    return await prisma.matakuliah.findMany({
+	return await prisma.matakuliah.findMany({
 		where: {
 			kelas: {
 				some: {
@@ -21,49 +25,71 @@ export async function getTakenCourses(npm: string) {
 				}
 			}
 		},
-        include: {
-            kelas: {}
-        },
-    });
+		include: {
+			kelas: {}
+		},
+	});
 }
 
-export async function getStudent(userUUID: string) {
-	return await prisma.student.findUnique({
+export type StudentFilter = {
+	npm?: string,
+	email?: string,
+	userUUID?: string
+}
+
+export function getStudent(userUUID: string): Promise<Student | null>;
+export function getStudent(filter: StudentFilter): Promise<Student | null>;
+export async function getStudent(input: string | StudentFilter): Promise<Student | null> {
+	if (typeof input === "string") {
+		const userUUID = input;
+		return await prisma.student.findUnique({
+			where: {
+				UUID: userUUID
+			}
+		});
+	}
+
+	const filter = input;
+	const compiledFilter = Object.entries(filter).map(([key, value]) => ({
+		[key]: value
+	}));
+
+	return await prisma.student.findFirst({
 		where: {
-			UUID: userUUID
+			OR: compiledFilter
 		}
-	})
+	});
 }
 
 export async function getAllTubesMatakuliah(npm: string) {
-    const data = await prisma.tugasBesar.findMany({
-        where: {
-            kelas : {
-                pengambilanMatakuliah : {
+	const data = await prisma.tugasBesar.findMany({
+		where: {
+			kelas: {
+				pengambilanMatakuliah: {
 					some: {
 						npm_mahasiswa: npm
 					}
-                }
-            }
-        }, include : {
-            kelas : {
-                include : {
-                    matakuliah : true,
-                    dosen : {
-                        include : {
-                            pengguna : {
-                                select : {
-                                    nama_lengkap : true
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    });
+				}
+			}
+		}, include: {
+			kelas: {
+				include: {
+					matakuliah: true,
+					dosen: {
+						include: {
+							pengguna: {
+								select: {
+									nama_lengkap: true
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	});
 
-    return data;
+	return data;
 }
 
 export async function getClassSchedule(npm: string) {
@@ -130,7 +156,7 @@ export async function getProjects(npm: string) {
 					dosen: {
 						select: {
 							pengguna: {
-								
+
 							}
 						}
 					}
@@ -176,4 +202,33 @@ export async function isStudentEnrolled(npm: string, projectId: number) {
 	});
 
 	return project !== null;
+}
+
+export type StudentCreateInput = {
+	npm: string,
+	email: string,
+	fullName: string
+}
+export async function createStudent(data: StudentCreateInput) {
+	const { npm, email, fullName } = data;
+
+	const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+	const generatedSuffix = Array.from({ length: 4 }, () => chars[randomInt(chars.length)]).join("");
+	const generatedPassword = `${npm}${generatedSuffix}`;
+
+	const user = await createUser({ email, nama_lengkap: fullName }, generatedPassword, "Student");
+
+	const student = await prisma.student.create({
+		data: {
+			npm,
+			UUID: user.UUID
+		}
+	});
+
+	user.password = generatedPassword;
+
+	return {
+		...student,
+		...user
+	};
 }

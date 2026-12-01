@@ -103,38 +103,6 @@ export async function getAllStudent() {
     return data;
 }
 
-export async function addStudents(nama_lengkap: string, npm: string, email: string) {
-    const passwordAwal = randomBytes(12).toString("base64");
-
-    const hashedPassword = await bcrypt.hash(passwordAwal, 12);
-
-    const data = await prisma.pengguna.create({
-        data: {
-            nama_lengkap: nama_lengkap,
-            email: email,
-            password: hashedPassword,
-            role: "Student",
-            mahasiswa: {
-                create: {
-                    npm: npm
-                }
-            }
-        },
-        select: {
-            UUID: true,
-            nama_lengkap: true,
-            email: true,
-            mahasiswa: {
-                select: {
-                    npm: true
-                }
-            }
-        }
-    });
-
-    return data;
-}
-
 export async function studentDetail(npm: string) {
     const data = await prisma.student.findUnique({
         where: {

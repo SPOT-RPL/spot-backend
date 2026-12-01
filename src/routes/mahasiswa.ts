@@ -62,5 +62,4 @@ router.post("/course-taken", protect, requireStudent, async (req: Request, res: 
 	}
 });
 
-
 export default router;  

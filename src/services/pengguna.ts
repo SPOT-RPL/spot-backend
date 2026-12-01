@@ -1,8 +1,9 @@
 import prisma from "../lib/prisma";
 import bcrypt from "bcrypt";
-import type { Pengguna } from "../../generated/prisma/client";
+import type { Pengguna, Prisma, Role } from "../../generated/prisma/client";
 
 const SALT_ROUNDS = 12;
+
 
 export async function getPengguna(email: string): Promise<Pengguna | null> {
 	return await prisma.pengguna.findUnique({ where: { email: email } });
@@ -16,4 +17,17 @@ export async function changePenggunaPassword(UUID: string, newPassword: string):
 	})).count
 
 	return changedRows > 0;
+}
+
+export type UserCreateInput = Omit<Prisma.PenggunaCreateInput, "password" | "role">
+export async function createUser(data: UserCreateInput, password: string, role: Role) {
+	const hashedPassword = await Bun.password.hash(password, { algorithm: "bcrypt", cost: 12 });
+
+	return await prisma.pengguna.create({
+		data: {
+			...data,
+			password: hashedPassword,
+			role
+		}
+	})
 }
