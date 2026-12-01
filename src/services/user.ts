@@ -4,8 +4,21 @@ import type { Pengguna, Prisma, Role } from "../../generated/prisma/client";
 
 const SALT_ROUNDS = 12;
 
-export async function getUser(email: string): Promise<Pengguna | null> {
-	return await prisma.pengguna.findUnique({ where: { email: email } });
+export type UserFilter = {
+	UUID?: string,
+	email?: string
+}
+
+export async function getUser(filter: UserFilter): Promise<Pengguna | null> {
+	if (filter.email) {
+		return await prisma.pengguna.findUnique({ where: { email: filter.email } });
+	}
+
+	if (filter.UUID) {
+		return await prisma.pengguna.findUnique({ where: { UUID: filter.UUID }});
+	}
+
+	return null;
 }
 
 export async function changeUserPassword(UUID: string, newPassword: string): Promise<boolean> {

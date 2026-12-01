@@ -22,7 +22,7 @@ export const protect: RequestHandler = async (req, res, next) => {
 
 		req.UUID = decoded.sub;
 
-		const user = await getUser(req.UUID);
+		const user = await getUser({ UUID: req.UUID });
 
 		if (!user) {
 			return res.status(401).json({ message: "Not authorized" })
