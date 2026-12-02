@@ -7,7 +7,6 @@ import { deleteRefreshToken, findActiveRefreshToken, registerRefreshToken } from
 const router = express.Router();
 
 router.post("/login", async (req: Request, res: Response) => {
-	console.log("fldakjflkad")
 	const { email, password } = req.body;
 	const user = await getUser({ email: email });
 
