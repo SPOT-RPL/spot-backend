@@ -55,16 +55,16 @@ router.get("/groups/:groupId", protect, async (req: Request, res: Response) => {
 
 router.get("/groups/:groupId/schedule", protect, requireRole("lecturer"), async (req: Request, res: Response) => {
 	try {
-		const { tanggal, jamMulai, jamSelesai } = req.query;
+		const { date, startTime, endTime } = req.body;
 
-		if (typeof tanggal !== "string" ||
-			typeof jamMulai !== "string" ||
-			typeof jamSelesai !== "string" ||
-			jamMulai >= jamSelesai) {
+		if (typeof date !== "string" ||
+			typeof startTime !== "string" ||
+			typeof endTime !== "string" ||
+			startTime >= endTime) {
 			return res.status(400).json({ message: "Invalid schedule data" });
 		}
 
-		const data = await checkScheduleConflict(req.lecturer!.nidn, Number(req.params.groupId), tanggal, jamMulai, jamSelesai);
+		const data = await checkScheduleConflict(req.lecturer!.nidn, Number(req.params.groupId), date, startTime, endTime);
 
 		if (!data) {
 			return res.status(404).json({ message: "Group not found" });
@@ -78,13 +78,13 @@ router.get("/groups/:groupId/schedule", protect, requireRole("lecturer"), async 
 
 router.put("/groups/:groupId", protect, requireRole("lecturer"), async (req: Request, res: Response) => {
 	try {
-		const { npmAnggota } = req.body;
+		const { npm } = req.body;
 
-		if (!Array.isArray(npmAnggota)) {
+		if (!Array.isArray(npm)) {
 			return res.status(400).json({ message: "Invalid members" });
 		}
 
-		const data = await setProjectGroupMembers(Number(req.params.groupId), npmAnggota);
+		const data = await setProjectGroupMembers(Number(req.params.groupId), npm);
 
 		if (!data) {
 			return res.status(404).json({ message: "Group not found" });
@@ -102,24 +102,24 @@ router.put("/groups/:groupId", protect, requireRole("lecturer"), async (req: Req
 
 router.post("/", protect, requireRole("lecturer"), async (req: Request, res: Response) => {
 	try {
-		const { idKelas, deskripsi, pendaftaranMulai, pendaftaranAkhir, jumlahKelompok, maksimalAnggota } = req.body;
+		const { classId, description, startRegistrationTime, endRegistrationTime, groupAmount, maxGroupSize } = req.body;
 
-		if (!idKelas || !deskripsi || !pendaftaranMulai || !pendaftaranAkhir || !jumlahKelompok || !maksimalAnggota) {
+		if (!classId || !description || !startRegistrationTime || !endRegistrationTime || !groupAmount || !maxGroupSize) {
 			return res.status(400).json({ message: "Missing required fields" });
 		}
 
-		if (new Date(pendaftaranMulai) > new Date(pendaftaranAkhir)) {
+		if (new Date(startRegistrationTime) > new Date(endRegistrationTime)) {
 			return res.status(400).json({ message: "Invalid registration period" });
 		}
 
 		const data = await createProject({
 			nidn: req.lecturer!.nidn,
-			idKelas: Number(idKelas),
-			deskripsi,
-			pendaftaranMulai,
-			pendaftaranAkhir,
-			jumlahKelompok: Number(jumlahKelompok),
-			maksimalAnggota: Number(maksimalAnggota)
+			idKelas: Number(classId),
+			deskripsi: description,
+			pendaftaranMulai: startRegistrationTime,
+			pendaftaranAkhir: endRegistrationTime,
+			jumlahKelompok: Number(groupAmount),
+			maksimalAnggota: Number(maxGroupSize)
 		});
 
 		if (!data) {
