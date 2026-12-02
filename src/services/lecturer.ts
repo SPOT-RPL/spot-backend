@@ -77,3 +77,36 @@ export async function createLecturer(data: LecturerCreateInput) {
 		...user
 	};
 }
+
+export async function getLecturerStatistics(nidn: string) {
+    const today = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }));
+
+    const [courses, projects, jadwal] = await Promise.all([
+        prisma.matakuliah.count({
+            where: {
+                kelas: {
+                    some: { nidn: nidn }
+                }
+            }
+        }),
+
+        prisma.tugasBesar.count({
+            where: {
+                kelas: { nidn: nidn }
+            }
+        }),
+
+        prisma.jadwalPresentasi.count({
+            where: {
+                tanggal: { gte: today },
+                kelompok: {
+                    tugasBesar: {
+                        kelas: { nidn: nidn }
+                    }
+                }
+            }
+        })
+    ]);
+
+    return { courses, projects, jadwal };
+}

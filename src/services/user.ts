@@ -45,3 +45,22 @@ export async function createUser(data: UserCreateInput, password: string, role: 
 		}
 	})
 }
+
+export async function getUserActivities(userUUID: string) {
+    return await prisma.aktivitas.findMany({
+        where: {
+            userId: userUUID
+        },
+		include: {
+			pengguna: {
+				select: {
+					nama_lengkap: true,
+					email: true
+				}
+			}
+		},
+        orderBy: {
+            waktu: "desc"
+        },
+    });
+}
