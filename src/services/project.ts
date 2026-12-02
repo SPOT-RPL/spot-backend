@@ -25,7 +25,7 @@ export async function getProject(projectId: number) {
 }
 
 export async function getProjectGroups(projectId: number) {
-	const results = await prisma.kelompok.findMany({
+	return await prisma.kelompok.findMany({
 		where: {
 			id_tubes: projectId
 		},
@@ -50,7 +50,5 @@ export async function getProjectGroups(projectId: number) {
 				}
 			}
 		}
-	})
-
-	return results;
+	});
 }

@@ -6,7 +6,7 @@ import type { Lecturer } from "../../generated/prisma/client";
 export type LecturerFilter = {
 	nidn?: string,
 	email?: string,
-	userUUID?: string
+	UUID?: string
 }
 
 export async function getLecturer(userUUID: string): Promise<Lecturer | null>;

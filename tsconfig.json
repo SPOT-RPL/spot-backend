@@ -22,6 +22,7 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.d.ts",
+    "tests/**/*.ts",
     "prisma7.config.ts"
   ],
   "exclude": [

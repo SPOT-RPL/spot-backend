@@ -79,7 +79,6 @@ router.post("/student", async (req: Request, res: Response) => {
 	}
 });
 
-
 function createFileUploadEndpoint<Row>(createFunction: (data: Row) => Promise<unknown>, successMessage: string) {
 	return async (req: Request, res: Response) => {
 		try {
