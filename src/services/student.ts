@@ -1,6 +1,6 @@
 import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
-import { createUser } from "./user";
+import { createUser } from "./user.ts";
 import type { Student } from "../../generated/prisma/client.ts";
 
 export async function getAllCourses() {
@@ -123,10 +123,15 @@ export async function getExamSchedule(npm: string) {
 		select: {
 			kelas: {
 				select: {
+    				nama_kelas: true,
 					matakuliah: {
 						select: {
 							nama_mk: true,
-							jadwalUjian: true
+							jadwalUjian: {
+								include: {
+									ruangan: true,
+								},
+							}
 						}
 					}
 				}
@@ -147,17 +152,22 @@ export async function getProjects(npm: string) {
 			}
 		},
 		select: {
+			id_tubes:true,
 			deskripsi: true,
+			statusPendaftaran:true,
 			kelas: {
-				select: {
+				include: {
+					matakuliah: true,
 					dosen: {
-						select: {
+						include: {
 							pengguna: {
-
-							}
-						}
-					}
-				}
+								select: {
+									nama_lengkap: true,
+								},
+							},
+						},
+					},
+				},
 			}
 		}
 	})

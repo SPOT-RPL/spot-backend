@@ -20,7 +20,9 @@ export async function getUser(filter: UserFilter): Promise<Pengguna | null> {
 
 	return null;
 }
-
+export async function getUserByUUID(uuid: string): Promise<Pengguna | null> {
+	return await prisma.pengguna.findUnique({where: {UUID: uuid} });
+}
 export async function changeUserPassword(UUID: string, newPassword: string): Promise<boolean> {
 	const hashedPassword = await bcrypt.hash(newPassword, SALT_ROUNDS);
 	const changedRows: number = (await prisma.pengguna.updateMany({
