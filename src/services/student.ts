@@ -33,18 +33,16 @@ export async function getTakenCourses(npm: string) {
 export type StudentFilter = {
 	npm?: string,
 	email?: string,
-	userUUID?: string
+	UUID?: string
 }
 
 export async function getStudent(userUUID: string): Promise<Student | null>;
 export async function getStudent(filter: StudentFilter): Promise<Student | null>;
 export async function getStudent(input: string | StudentFilter): Promise<Student | null> {
 	if (typeof input === "string") {
-		const userUUID = input;
+		const UUID = input;
 		return await prisma.student.findUnique({
-			where: {
-				UUID: userUUID
-			}
+			where: { UUID }
 		});
 	}
 
