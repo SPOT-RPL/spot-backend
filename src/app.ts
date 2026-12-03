@@ -4,6 +4,7 @@ import auth from "./routes/auth"
 import student from "./routes/student"
 import admin from "./routes/admin"
 import projects from "./routes/projects"
+import lecturer from "./routes/lecturer"
 import me from "./routes/me"
 import { errorHandler } from "./middleware/errorHandler";
 import { notFoundHandler } from "./middleware/notFoundHandler";
@@ -21,6 +22,7 @@ app.use("/api/auth", auth)
 app.use("/api/student", student);
 app.use("/api/admin", admin);
 app.use("/api/projects", projects);
+app.use("/api/lecturer", lecturer);
 app.use("/api/me", me);
 
 // Middleware
