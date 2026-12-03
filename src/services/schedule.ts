@@ -102,6 +102,7 @@ export async function getLecturerTeachingSchedule(nidn: string) {
             hari: true,
             jam_mulai: true,
             jam_akhir: true,
+			ruangan: true,
             kelas: {
                 select: {
                     nama_kelas: true,
