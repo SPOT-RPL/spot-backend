@@ -22,6 +22,14 @@ router.get("/courses", protect, requireRole("student"), async (req: Request, res
 	}
 });
 
+router.get("/presentation-schedules", protect, requireRole("student"), async (req: Request, res: Response) => {
+	try {
+		return res.status(200).json(await getStudentPresentationSchedule(req.student!.npm));
+	} catch {
+		return res.status(500).json({ message: "Internal server error" });
+	}
+})
+
 router.get("/class-schedules", protect, requireRole("student"), async (req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getStudentClassSchedule(req.student!.npm));
