@@ -1,7 +1,10 @@
 import express, { type Request, type Response } from "express";
-import { getAllCourses, getClassSchedule, getExamSchedule, getProjects, getTakenCourses, joinGroup, takeCourse } from "../services/student";
+import {getStudentProjects, getTakenCourses, takeCourse } from "../services/student";
 import { protect } from "../middleware/protect"
 import { requireRole } from "../middleware/requireRole";
+import { getAllCourse } from "../services/course";
+import { getStudentClassSchedule, getStudentExamSchedule } from "../services/schedule";
+import { joinProjectGroup } from "../services/projects";
 
 const router = express.Router();
 
@@ -10,7 +13,7 @@ router.get("/courses", protect, requireRole("student"), async (req: Request, res
 
 	try {
 		if (taken) {
-			res.status(200).json(await getAllCourses());
+			res.status(200).json(await getAllCourse());
 		} else {
 			res.status(200).json(await getTakenCourses(req.student!.npm));
 		}
@@ -21,7 +24,7 @@ router.get("/courses", protect, requireRole("student"), async (req: Request, res
 
 router.get("/class-schedules", protect, requireRole("student"), async (req: Request, res: Response) => {
 	try {
-		return res.status(200).json(await getClassSchedule(req.student!.npm));
+		return res.status(200).json(await getStudentClassSchedule(req.student!.npm));
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}
@@ -29,7 +32,7 @@ router.get("/class-schedules", protect, requireRole("student"), async (req: Requ
 
 router.get("/exam-schedules", protect, requireRole("student"), async (req: Request, res: Response) => {
 	try {
-		return res.status(200).json(await getExamSchedule(req.student!.npm));
+		return res.status(200).json(await getStudentExamSchedule(req.student!.npm));
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}
@@ -37,7 +40,7 @@ router.get("/exam-schedules", protect, requireRole("student"), async (req: Reque
 
 router.get("/projects", protect, requireRole("student"), async (req: Request, res: Response) => {
 	try {
-		return res.status(200).json(await getProjects(req.student!.npm));
+		return res.status(200).json(await getStudentProjects(req.student!.npm));
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}
@@ -45,7 +48,7 @@ router.get("/projects", protect, requireRole("student"), async (req: Request, re
 
 router.post("/group/:groupId", protect, requireRole("student"), async (req: Request, res: Response) => {
 	try {
-		await joinGroup(req.student!.npm, Number(req.params.groupId));
+		await joinProjectGroup(req.student!.npm, Number(req.params.groupId));
 		return res.sendStatus(201);
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });

@@ -8,10 +8,10 @@ router.get("/", protect, async (req: Request, res: Response) => {
 
 	switch (req.role) {
 		case "student":
-			roleObj = { npm: req.student.npm };
+			roleObj = { npm: req.student!.npm };
 			break;
 		case "lecturer":
-			roleObj = { npm: req.lecturer.nidn };
+			roleObj = { nidn: req.lecturer!.nidn };
 			break;
 		case "admin":
 			roleObj = { adminId: req.admin!.id_admin };

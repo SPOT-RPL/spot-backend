@@ -3,10 +3,12 @@ import multer from "multer";
 import XLSX from "xlsx";
 import { protect } from "../middleware/protect"
 import { requireRole } from "../middleware/requireRole";
-import { getStatistics, getLatestActivity, getPresentationSchedule, getAllStudent, editStudent, getAllLecturer, addLecturer, editLecturer, addCourse, getAllUserActivity, studentDetail, lecturerDetail, courseDetail } from "../services/admin";
-import { createStudent, getAllCourses, getStudent } from "../services/student";
-import { createLecturer, getLecturer } from "../services/lecturer";
-import { createCourse } from "../services/course";
+import { getAdminStatistics, getLatestActivity} from "../services/admin";
+import { createStudent, getAllStudent, getStudent, studentDetail, updateStudent } from "../services/student";
+import { createLecturer, getAllLecturer, getLecturer, lecturerDetail, updateLecturer } from "../services/lecturer";
+import { courseDetail, createCourse, getAllCourse } from "../services/course";
+import { getPresentationSchedule } from "../services/schedule";
+import { getAllUserActivity } from "../services/user";
 
 const router = express.Router();
 
@@ -30,7 +32,7 @@ const upload = multer({
 // Obtain overall statistics
 router.get("/statistics", async (_req: Request, res: Response) => {
 	try {
-		res.status(200).json(await getStatistics());
+		res.status(200).json(await getAdminStatistics());
 	} catch {
 		res.status(500).json({ message: "Internal server error" });
 	}
@@ -156,7 +158,7 @@ router.put("/student/:npm", async (req: Request, res: Response) => {
 		}
 
 		return res.status(200).json(
-			await editStudent(nama_lengkap, npmBaru, npmLama, email, statusPengguna, idKelasDihapus ?? []));
+			await updateStudent(nama_lengkap, npmBaru, npmLama, email, statusPengguna, idKelasDihapus ?? []));
 
 	} catch {
 		return res.status(500).json({
@@ -176,17 +178,17 @@ router.get("/lecturer", async (_req: Request, res: Response) => {
 
 router.post("/lecturer", async (req: Request, res: Response) => {
 	try {
-		const { nama_lengkap, nidn, email } = req.body;
+		const {nidn, email, fullName} = req.body;
 
-		if (!nama_lengkap || !nidn || !email) {
+		if (!fullName || !nidn || !email) {
 			return res.status(400).json({ message: "All fields is required" })
 		}
 
 		if (await getLecturer({ nidn: nidn })) {
 			return res.status(409).json({ message: "Email or NIDN already exists" })
 		}
-
-		const data = await addLecturer(nama_lengkap, nidn, email);
+		
+		const data = await createLecturer({nidn, email, fullName});
 		return res.status(200).json(data);
 	} catch {
 		return res.status(500).json({ message: "Internal server error" })
@@ -226,7 +228,7 @@ router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 		}
 
 		return res.status(200).json(
-			await editLecturer(nama_lengkap, nidnBaru, nidnLama, email, statusPengguna)
+			await updateLecturer(nama_lengkap, nidnBaru, nidnLama, email, statusPengguna)
 		);
 
 	} catch {
@@ -244,7 +246,7 @@ router.post(
 
 router.get("/courses", async (_req: Request, res: Response) => {
 	try {
-		return res.status(200).json(await getAllCourses());
+		return res.status(200).json(await getAllCourse());
 	} catch {
 		return res.status(500).json({ message: "Internal server error" })
 	}
@@ -252,13 +254,13 @@ router.get("/courses", async (_req: Request, res: Response) => {
 
 router.post("/courses", async (req: Request, res: Response) => {
 	try {
-		const { kodeMk, namaMk, namaKelas, nidn } = req.body;
+		const { kode_mk, nama_mk, kelas, nidn } = req.body;
 
-		if (!kodeMk || !namaMk || !namaKelas || !nidn) {
+		if (!kode_mk || !nama_mk || !kelas || !nidn) {
 			return res.status(400).json({ message: "All fields are required" });
 		}
 
-		if (await courseDetail(kodeMk)) {
+		if (await courseDetail(kode_mk)) {
 			return res.status(409).json({ message: "Course already exists" });
 		}
 
@@ -266,7 +268,7 @@ router.post("/courses", async (req: Request, res: Response) => {
 			return res.status(404).json({ message: "Lecturer not found" });
 		}
 
-		const data = await addCourse(kodeMk, namaMk, namaKelas, nidn);
+		const data = await createCourse({kode_mk, nama_mk, kelas});
 		return res.status(201).json(data);
 	} catch (error) {
 		console.error(error);

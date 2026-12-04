@@ -1,10 +1,9 @@
 import express, { type Request, type Response } from "express";
 import { protect } from "../middleware/protect";
-import { getLecturerStatistics } from "../services/lecturer";
+import { getLecturerStatistics, getLecturerClasses } from "../services/lecturer";
 import { getUserActivities } from "../services/user";
 import { getLecturerExamSchedule, getLecturerTeachingSchedule, getWeeklyPresentations } from "../services/schedule";
 import { requireRole } from "../middleware/requireRole";
-import { getClasses } from "../services/class";
 
 const router = express.Router();
 
@@ -58,7 +57,7 @@ router.get("/exam-schedule", protect, requireRole("lecturer"), async (req: Reque
 //dropdown mata kuliah di tambah tugas besar
 router.get("/courses", protect, requireRole("lecturer"), async (req: Request, res: Response) => {
 	try {
-		return res.status(200).json(await getClasses({ nidn: req.lecturer!.nidn }));
+		return res.status(200).json(await getLecturerClasses(req.lecturer!.nidn));
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}

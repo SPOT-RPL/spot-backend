@@ -64,3 +64,25 @@ export async function getUserActivities(userUUID: string) {
         },
     });
 }
+
+export async function getAllUserActivity() {
+    const data = await prisma.aktivitas.findMany({
+        select: {
+            id_aktivitas: true,
+            jenis_aktivitas: true,
+            detail: true,
+            waktu: true,
+            pengguna: {
+                select: {
+                    nama_lengkap: true,
+                    email: true
+                }
+            }
+        },
+        orderBy: {
+            waktu: "desc"
+        }
+    });
+
+    return data;
+}

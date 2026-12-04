@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from "express";
-import { getProjectGroups, getProject, createProject, updateProject, getProjectGroupDetail, setProjectGroupMembers } from "../services/project.ts";
+import { getProjectGroups, getProject, createProject, updateProject, getProjectGroupDetail, setProjectGroupMembers } from "../services/projects.ts";
 import { protect } from "../middleware/protect.ts";
 import { requireProjectAccess } from "../middleware/requireProjectAccess.ts";
 import { requireRole } from "../middleware/requireRole.ts";

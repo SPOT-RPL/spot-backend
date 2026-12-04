@@ -1,7 +1,7 @@
 import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
 import { createUser } from "./user";
-import type { Lecturer } from "../../generated/prisma/client";
+import type { Lecturer, StatusPengguna } from "../../generated/prisma/client";
 
 export type LecturerFilter = {
 	nidn?: string,
@@ -109,4 +109,114 @@ export async function getLecturerStatistics(nidn: string) {
     ]);
 
     return { courses, projects, jadwal };
+}
+
+export async function getAllLecturer() {
+    const data = await prisma.lecturer.findMany({
+        select: {
+            pengguna: {
+                select: {
+                    nama_lengkap: true,
+                    email: true,
+                    timeStamp: true,
+                    status: true
+                }
+            }
+        }
+    });
+
+    return data;
+}
+
+
+export async function lecturerDetail(nidn: string) {
+    const data = await prisma.lecturer.findUnique({
+        where: {
+            nidn: nidn
+        }, select: {
+            nidn : true,
+            pengguna : {
+                select : {
+                    nama_lengkap : true,
+                    email : true, 
+                    status : true,
+                }
+            },
+            kelas : {
+                select : {
+                    nama_kelas : true,
+                    matakuliah : {
+                        select : {
+                            nama_mk : true
+                        }
+                    }
+                }
+            }
+        }
+    })
+    return data;
+}
+
+export async function updateLecturer(nama_lengkap: string, nidnBaru: string, nidnLama: string, email: string, statusPengguna: StatusPengguna) {
+    const data = await prisma.lecturer.update({
+        where: {
+            nidn: nidnLama
+        }, data: {
+            nidn: nidnBaru,
+            pengguna: {
+                update: {
+                    nama_lengkap: nama_lengkap,
+                    email: email,
+                    status: statusPengguna
+                }
+            }
+        }
+    });
+
+    return data;
+}
+
+export async function getLecturerProjects(nidn: string) {
+	return await prisma.lecturer.findMany({
+		where : {
+			nidn : nidn
+		},
+		include : {
+			kelas : {
+				include : {
+					tubes : {
+						select : {
+							statusPendaftaran : true,
+							deskripsi : true,
+						}
+					},
+					matakuliah : {
+						select : {
+							nama_mk : true,
+						}
+					}
+				}
+			},
+			pengguna : {
+				select : {
+					nama_lengkap : true,
+				}
+			}
+		}
+	});
+}
+
+export async function getLecturerClasses(nidn: string) {
+    return await prisma.kelas.findMany({
+        where: { nidn },
+        select: {
+            id_kelas: true,
+            nama_kelas: true,
+            matakuliah: {
+                select: {
+                    nama_mk: true
+                }
+            }
+        }
+    });
 }

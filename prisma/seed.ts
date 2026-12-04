@@ -514,21 +514,24 @@ async function main() {
             ruangan: "Lab Komputer 1",
             tanggal: "2026-12-15",
             mulai: "08:00",
-            selesai: "10:00"
+            selesai: "10:00",
+            nidnDosenPengawas : "2000618001"
         },
         {
             kode_mk: "IF102",
             ruangan: "Ruang 202",
             tanggal: "2026-12-16",
             mulai: "10:00",
-            selesai: "12:00"
+            selesai: "12:00",
+            nidnDosenPengawas : "2000618001"
         },
         {
             kode_mk: "IF103",
             ruangan: "Ruang 203",
             tanggal: "2026-12-17",
             mulai: "08:00",
-            selesai: "10:00"
+            selesai: "10:00",
+            nidnDosenPengawas : "2000618002"
         }
     ];
 
@@ -554,7 +557,8 @@ async function main() {
                     id_ruangan: ruangan.id_ruangan,
                     tanggal: tanggal(j.tanggal),
                     jam_mulai: waktu(j.mulai),
-                    jam_selesai: waktu(j.selesai)
+                    jam_selesai: waktu(j.selesai),
+                    nidnDosenPengawas : j.nidnDosenPengawas
                 }
             });
         }

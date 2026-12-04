@@ -1,15 +1,7 @@
 import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
 import { createUser } from "./user.ts";
-import type { Student } from "../../generated/prisma/client.ts";
-
-export async function getAllCourses() {
-	return await prisma.matakuliah.findMany({
-		include: {
-			kelas: {}
-		}
-	});
-}
+import type { StatusPengguna, Student } from "../../generated/prisma/client.ts";
 
 export async function getTakenCourses(npm: string) {
 	return await prisma.matakuliah.findMany({
@@ -58,89 +50,8 @@ export async function getStudent(input: string | StudentFilter): Promise<Student
 	});
 }
 
-export async function getAllTubesMatakuliah(npm: string) {
-	const data = await prisma.tugasBesar.findMany({
-		where: {
-			kelas: {
-				pengambilanMatakuliah: {
-					some: {
-						npm_mahasiswa: npm
-					}
-				}
-			}
-		}, include: {
-			kelas: {
-				include: {
-					matakuliah: true,
-					dosen: {
-						include: {
-							pengguna: {
-								select: {
-									nama_lengkap: true
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-	});
 
-	return data;
-}
-
-export async function getClassSchedule(npm: string) {
-	return await prisma.pengambilanMatakuliah.findMany({
-		where: {
-			npm_mahasiswa: npm
-		},
-		select: {
-			kelas: {
-				select: {
-					matakuliah: true,
-					nama_kelas: true,
-					dosen: {
-						select: {
-							pengguna: {
-								select: {
-									nama_lengkap: true
-								}
-							}
-						}
-					},
-					jadwalKuliah: true
-				}
-			}
-		}
-	})
-}
-
-export async function getExamSchedule(npm: string) {
-	return await prisma.pengambilanMatakuliah.findMany({
-		where: {
-			npm_mahasiswa: npm
-		},
-		select: {
-			kelas: {
-				select: {
-    				nama_kelas: true,
-					matakuliah: {
-						select: {
-							nama_mk: true,
-							jadwalUjian: {
-								include: {
-									ruangan: true,
-								},
-							}
-						}
-					}
-				}
-			}
-		}
-	})
-}
-
-export async function getProjects(npm: string) {
+export async function getStudentProjects(npm: string) {
 	return await prisma.tugasBesar.findMany({
 		where: {
 			kelas: {
@@ -182,14 +93,6 @@ export async function takeCourse(npm: string, classIds: number[]) {
 	});
 }
 
-export async function joinGroup(npm: string, groupId: number) {
-	return await prisma.anggotaKelompok.create({
-		data: {
-			npm_mahasiswa: npm,
-			id_kelompok: groupId
-		}
-	});
-}
 
 export async function isStudentEnrolled(npm: string, projectId: number) {
 	const project = await prisma.tugasBesar.findFirst({
@@ -238,4 +141,83 @@ export async function createStudent(data: StudentCreateInput) {
 		...student,
 		...user
 	};
+}
+
+export async function getAllStudent() {
+    const data = await prisma.student.findMany({
+        select: {
+            pengguna: {
+                select: {
+                    nama_lengkap: true,
+                    email: true,
+                    timeStamp: true,
+                    status: true
+                }
+            }
+        }
+    });
+
+    return data;
+}
+
+export async function studentDetail(npm: string) {
+    const data = await prisma.student.findUnique({
+        where: {
+            npm: npm
+        }, select: {
+            npm: true,
+            pengguna: {
+                select: {
+                    nama_lengkap: true,
+                    email: true,
+                    status: true
+                }
+            }, pengambilanMatakuliah: {
+                select: {
+                    id_kelas: true,
+                    kelas: {
+                        select: {
+                            nama_kelas: true,
+                            matakuliah: {
+                                select: {
+                                    nama_mk: true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    })
+    return data;
+}
+
+export async function updateStudent(nama_lengkap: string, npmBaru: string, npmLama: string, email: string, statusPengguna: StatusPengguna, idKelasDihapus: number[]) {
+    const deleted = await prisma.pengambilanMatakuliah.deleteMany({
+        where: {
+            npm_mahasiswa: npmLama,
+            id_kelas: {
+                in: idKelasDihapus
+            }
+        }
+    })
+
+
+    const data = await prisma.student.update({
+        where: {
+            npm: npmLama,
+        },
+        data: {
+            npm: npmBaru,
+            pengguna: {
+                update: {
+                    nama_lengkap: nama_lengkap,
+                    email: email,
+                    status: statusPengguna
+                }
+            }
+        }
+    })
+
+    return { data, deleted };
 }
