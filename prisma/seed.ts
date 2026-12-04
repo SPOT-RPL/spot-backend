@@ -39,7 +39,7 @@ async function main() {
             password: "john",
             nama_lengkap: "John Doe",
             status: StatusPengguna.Aktif,
-            timeStamp: new Date(),
+            timestamp: new Date(),
             role: Role.Admin
         },
         {
@@ -47,7 +47,7 @@ async function main() {
             password: "kumara",
             nama_lengkap: "Kumara Ivan",
             status: StatusPengguna.Aktif,
-            timeStamp: new Date(),
+            timestamp: new Date(),
             role: Role.Student
         },
         {
@@ -55,7 +55,7 @@ async function main() {
             password: "farrel",
             nama_lengkap: "Muhammad Farrel Putra Rifani",
             status: StatusPengguna.Aktif,
-            timeStamp: new Date(),
+            timestamp: new Date(),
             role: Role.Student
         },
         {
@@ -63,7 +63,7 @@ async function main() {
             password: "andra",
             nama_lengkap: "Efrem Andra Winata",
             status: StatusPengguna.Aktif,
-            timeStamp: new Date(),
+            timestamp: new Date(),
             role: Role.Student
         },
         {
@@ -71,7 +71,7 @@ async function main() {
             password: "big",
             nama_lengkap: "Mr Big",
             status: StatusPengguna.Aktif,
-            timeStamp: new Date(),
+            timestamp: new Date(),
             role: Role.Lecturer
         },
         {
@@ -79,15 +79,29 @@ async function main() {
             password: "good",
             nama_lengkap: "Mr Good",
             status: StatusPengguna.Aktif,
-            timeStamp: new Date(),
+            timestamp: new Date(),
             role: Role.Lecturer
         }
     ];
 
-    await prisma.pengguna.createMany({
-        data: pengguna,
-        skipDuplicates: true
-    });
+    for (const user of pengguna) {
+        const passwordHash = await Bun.password.hash(user.password, {
+            algorithm: "bcrypt",
+            cost: 12
+        });
+
+        await prisma.$transaction([
+            prisma.pengguna.createMany({
+                data: [{ ...user, password: passwordHash }],
+                skipDuplicates: true
+            }),
+            // Upgrade passwords stored as plaintext by the previous seed.
+            prisma.pengguna.updateMany({
+                where: { email: user.email, password: user.password },
+                data: { password: passwordHash }
+            })
+        ]);
+    }
 
 
     // ========================================
@@ -430,9 +444,6 @@ async function main() {
     // 12. HELPER TANGGAL DAN JAM
     // ========================================
 
-    const waktu = (jam: string) =>
-        new Date(`1970-01-01T${jam}:00.000Z`);
-
     const tanggal = (tgl: string) =>
         new Date(`${tgl}T00:00:00.000Z`);
 
@@ -486,7 +497,7 @@ async function main() {
             where: {
                 id_kelas: kelas.id_kelas,
                 hari: j.hari,
-                jam_mulai: waktu(j.mulai)
+                jam_mulai: j.mulai
             }
         });
 
@@ -496,8 +507,8 @@ async function main() {
                     id_kelas: kelas.id_kelas,
                     id_ruangan: ruangan.id_ruangan,
                     hari: j.hari,
-                    jam_mulai: waktu(j.mulai),
-                    jam_akhir: waktu(j.akhir)
+                    jam_mulai: j.mulai,
+                    jam_akhir: j.akhir
                 }
             });
         }
@@ -546,7 +557,7 @@ async function main() {
             where: {
                 kode_mk: j.kode_mk,
                 tanggal: tanggal(j.tanggal),
-                jam_mulai: waktu(j.mulai)
+                jam_mulai: j.mulai
             }
         });
 
@@ -556,8 +567,8 @@ async function main() {
                     kode_mk: j.kode_mk,
                     id_ruangan: ruangan.id_ruangan,
                     tanggal: tanggal(j.tanggal),
-                    jam_mulai: waktu(j.mulai),
-                    jam_selesai: waktu(j.selesai),
+                    jam_mulai: j.mulai,
+                    jam_selesai: j.selesai,
                     nidnDosenPengawas : j.nidnDosenPengawas
                 }
             });
@@ -621,7 +632,7 @@ async function main() {
             where: {
                 id_kelompok: kelompok.id_kelompok,
                 tanggal: tanggal(j.tanggal),
-                jam_mulai: waktu(j.mulai)
+                jam_mulai: j.mulai
             }
         });
 
@@ -631,8 +642,8 @@ async function main() {
                     id_kelompok: kelompok.id_kelompok,
                     id_ruangan: ruangan.id_ruangan,
                     tanggal: tanggal(j.tanggal),
-                    jam_mulai: waktu(j.mulai),
-                    jam_selesai: waktu(j.selesai)
+                    jam_mulai: j.mulai,
+                    jam_selesai: j.selesai
                 }
             });
         }
