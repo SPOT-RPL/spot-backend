@@ -30,7 +30,7 @@ model Pengguna {
   password      String @db.VarChar(255)
   nama_lengkap  String @db.VarChar(255)
   status        StatusPengguna @default(Aktif)
-  timeStamp     DateTime @default(now())
+  timestamp     DateTime @default(now())
   role          Role
 
   admin         Admin?
@@ -159,8 +159,8 @@ model jadwalPresentasi {
   id_ruangan    Int
   id_kelompok   Int
   tanggal       DateTime @db.Date
-  jam_mulai     DateTime @db.Time(0)
-  jam_selesai   DateTime @db.Time(0)
+  jam_mulai     String @db.Char(5)
+  jam_selesai   String @db.Char(5)
   timestamp     DateTime @default(now())
 
   ruangan Ruangan @relation(fields: [id_ruangan], references: [id_ruangan])
@@ -200,8 +200,8 @@ model jadwalKuliah {
   id_kelas        Int
   id_ruangan      Int
   hari            Hari
-  jam_mulai       DateTime @db.Time(0)
-  jam_akhir       DateTime @db.Time(0)
+  jam_mulai       String @db.Char(5)
+  jam_akhir       String @db.Char(5)
   timestamp       DateTime @default(now())
 
   kelas Kelas @relation(fields: [id_kelas], references: [id_kelas])
@@ -213,8 +213,8 @@ model jadwalUjian {
   kode_mk         String @db.VarChar(255)
   id_ruangan      Int
   tanggal         DateTime @db.Date
-  jam_mulai       DateTime @db.Time(0)
-  jam_selesai     DateTime @db.Time(0)
+  jam_mulai       String @db.Char(5)
+  jam_selesai     String @db.Char(5)
   timestamp       DateTime @default(now())
   nidnDosenPengawas   String @db.Char(10)
 

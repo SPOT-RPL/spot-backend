@@ -23,6 +23,7 @@
     "src/**/*.ts",
     "src/**/*.d.ts",
     "tests/**/*.ts",
+    "prisma/seed.ts",
     "prisma7.config.ts"
   ],
   "exclude": [
