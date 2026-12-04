@@ -1,13 +1,13 @@
 import express, { type Express } from "express";
-import health from "./routes/health.ts"
-import auth from "./routes/auth.ts"
-import student from "./routes/mahasiswa.ts"
-import admin from "./routes/admin.ts"
-import projects from "./routes/projects.ts"
-import me from "./routes/me.ts"
-import { errorHandler } from "./middleware/errorHandler.ts";
-import { notFoundHandler } from "./middleware/notFoundHandler.ts";
-import { logger } from "./middleware/logger.ts";
+import health from "./routes/health"
+import auth from "./routes/auth"
+import student from "./routes/student"
+import admin from "./routes/admin"
+import projects from "./routes/projects"
+import me from "./routes/me"
+import { errorHandler } from "./middleware/errorHandler";
+import { notFoundHandler } from "./middleware/notFoundHandler";
+import { logger } from "./middleware/logger";
 
 const app: Express = express();
 app.use(express.json());

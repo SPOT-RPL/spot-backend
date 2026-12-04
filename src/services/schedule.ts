@@ -38,7 +38,6 @@ export async function getPresentationSchedule() {
         }, take: 4
     })
 
-
     return data;
 }
 
@@ -253,7 +252,7 @@ export async function getLecturerExamSchedule(nidn: string) {
     });
 }
 
-export async function getClassSchedule(npm: string) {
+export async function getStudentClassSchedule(npm: string) {
 	return await prisma.pengambilanMatakuliah.findMany({
 		where: {
 			npm_mahasiswa: npm
@@ -279,7 +278,7 @@ export async function getClassSchedule(npm: string) {
 	})
 }
 
-export async function getExamSchedule(npm: string) {
+export async function getStudentExamSchedule(npm: string) {
 	return await prisma.pengambilanMatakuliah.findMany({
 		where: {
 			npm_mahasiswa: npm

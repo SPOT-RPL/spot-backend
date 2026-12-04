@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from "express";
-import { getPengguna, changePenggunaPassword } from "../services/pengguna";
+import { getUser, changeUserPassword } from "../services/user";
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from "../lib/jwt";
 import { protect } from "../middleware/protect";
 import { deleteRefreshToken, findActiveRefreshToken, registerRefreshToken } from "../services/refreshToken";
@@ -8,11 +8,11 @@ const router = express.Router();
 
 router.post("/login", async (req: Request, res: Response) => {
 	const { email, password } = req.body;
-	const user = await getPengguna(email);
+	const user = await getUser({ email: email });
 
 	if (!user || !await Bun.password.verify(password, user?.password)) {
 		return res.status(401).json({
-			message: "Invalid email or password"
+			message: `Invalid email or password: ${user?.password}`
 		});
 	}
 
@@ -102,7 +102,7 @@ router.post("/change-password", protect, async (req: Request, res: Response) => 
 	const UUID = req.UUID!;
 	const { password } = req.body;
 
-	if (await changePenggunaPassword(UUID, password)) {
+	if (await changeUserPassword(UUID, password)) {
 		return res.sendStatus(204);
 	} else {
 		return res.sendStatus(404);

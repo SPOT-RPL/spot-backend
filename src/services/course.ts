@@ -1,4 +1,9 @@
-import prisma from "../lib/prisma.ts";
+import type { MatakuliahCreateInput } from "../../generated/prisma/models";
+import prisma from "../lib/prisma";
+
+export async function createCourse(data: MatakuliahCreateInput) {
+	return await prisma.matakuliah.create({ data: data });
+}
 
 export async function getAllCourse(){
     return await prisma.matakuliah.findMany({
@@ -22,36 +27,7 @@ export async function getAllCourse(){
     });
 }
 
-export async function addCourse(
-    kodeMk: string,
-    namaMk: string,
-    namaKelas: string,
-    nidn: string
-) {
-    const data = await prisma.matakuliah.create({
-        data: {
-            kode_mk: kodeMk,
-            nama_mk: namaMk,
-            kelas: {
-                create: {
-                    nama_kelas: namaKelas,
-                    dosen: {
-                        connect: {
-                            nidn: nidn
-                        }
-                    }
-                }
-            }
-        },
-        include: {
-            kelas: true
-        }
-    });
-
-    return data;
-}
-
-export async function editCourse(kodeMk: string, namaMkBaru: string, idKelas: number, namaKelasBaru: string) {
+export async function updateCourse(kodeMk: string, namaMkBaru: string, idKelas: number, namaKelasBaru: string) {
     const data = await prisma.matakuliah.update({
         where: {
             kode_mk: kodeMk
@@ -105,10 +81,33 @@ export async function courseDetail(kode_mk : string){
     return data;
 }
 
-export async function getAllCourses() {
-    return await prisma.matakuliah.findMany({
-        include: {
-            kelas: {}
-        }
-    });
+export async function getAllStudentProject(npm: string) {
+	const data = await prisma.tugasBesar.findMany({
+		where: {
+			kelas: {
+				pengambilanMatakuliah: {
+					some: {
+						npm_mahasiswa: npm
+					}
+				}
+			}
+		}, include: {
+			kelas: {
+				include: {
+					matakuliah: true,
+					dosen: {
+						include: {
+							pengguna: {
+								select: {
+									nama_lengkap: true
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	});
+
+	return data;
 }

@@ -10,6 +10,7 @@ const server = app.listen(port, () => {
 function closeServer() {
 	server.close(() => {
 		debug('HTTP server closed');
+		process.exit(0);
 	});
 }
 
