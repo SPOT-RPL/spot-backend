@@ -31,11 +31,42 @@ export async function getTakenCourses(npm: string) {
 			}
 		},
 		include: {
-			kelas: {}
+			kelas: {
+				where: {
+					pengambilanMatakuliah: {
+						some: { npm_mahasiswa: npm },
+					},
+				},
+				select: {
+					id_kelas: true,
+					nama_kelas: true,
+				},
+			}
 		},
 	});
 }
-
+export async function getStudentsActivities(npm: string) {
+	return await prisma.aktivitas.findMany({
+		where: {
+			pengguna:{
+				is: {
+					mahasiswa: {
+						is: { npm },
+					},
+				},
+			}
+		},
+		select: {
+			id_aktivitas: true,
+			jenis_aktivitas: true,
+			detail: true,
+			waktu: true,
+		},
+		orderBy: {
+			waktu: "desc",
+		},
+	})
+}
 export type StudentFilter = {
 	npm?: string,
 	email?: string,
@@ -78,6 +109,7 @@ export async function getStudentProjects(npm: string) {
 		select: {
 			id_tubes:true,
 			deskripsi: true,
+			pendaftaran_akhir: true,
 			statusPendaftaran:true,
 			kelas: {
 				include: {
