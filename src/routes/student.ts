@@ -3,12 +3,13 @@ import {getStudentProjects, getTakenCourses, takeCourse } from "../services/stud
 import { protect } from "../middleware/protect"
 import { requireRole } from "../middleware/requireRole";
 import { getAllCourse } from "../services/course";
-import { getStudentClassSchedule, getStudentExamSchedule } from "../services/schedule";
+import { getStudentClassSchedule, getStudentExamSchedule, getStudentPresentationSchedule  } from "../services/schedule";
 import { joinProjectGroup } from "../services/projects";
 
 const router = express.Router();
+router.use(protect, requireRole("student"));
 
-router.get("/courses", protect, requireRole("student"), async (req: Request, res: Response) => {
+router.get("/courses", async (req: Request, res: Response) => {
 	const taken = (req.query.taken === "true");
 
 	try {
@@ -22,7 +23,7 @@ router.get("/courses", protect, requireRole("student"), async (req: Request, res
 	}
 });
 
-router.get("/presentation-schedules", protect, requireRole("student"), async (req: Request, res: Response) => {
+router.get("/presentation-schedules", async (req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getStudentPresentationSchedule(req.student!.npm));
 	} catch {
@@ -30,7 +31,7 @@ router.get("/presentation-schedules", protect, requireRole("student"), async (re
 	}
 })
 
-router.get("/class-schedules", protect, requireRole("student"), async (req: Request, res: Response) => {
+router.get("/class-schedules", async (req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getStudentClassSchedule(req.student!.npm));
 	} catch {
@@ -38,7 +39,7 @@ router.get("/class-schedules", protect, requireRole("student"), async (req: Requ
 	}
 });
 
-router.get("/exam-schedules", protect, requireRole("student"), async (req: Request, res: Response) => {
+router.get("/exam-schedules", async (req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getStudentExamSchedule(req.student!.npm));
 	} catch {
@@ -46,7 +47,7 @@ router.get("/exam-schedules", protect, requireRole("student"), async (req: Reque
 	}
 })
 
-router.get("/projects", protect, requireRole("student"), async (req: Request, res: Response) => {
+router.get("/projects", async (req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getStudentProjects(req.student!.npm));
 	} catch {
@@ -54,7 +55,7 @@ router.get("/projects", protect, requireRole("student"), async (req: Request, re
 	}
 });
 
-router.post("/group/:groupId", protect, requireRole("student"), async (req: Request, res: Response) => {
+router.post("/group/:groupId", async (req: Request, res: Response) => {
 	try {
 		await joinProjectGroup(req.student!.npm, Number(req.params.groupId));
 		return res.sendStatus(201);
@@ -63,7 +64,7 @@ router.post("/group/:groupId", protect, requireRole("student"), async (req: Requ
 	}
 });
 
-router.post("/course-taken", protect, requireRole("student"), async (req: Request, res: Response) => {
+router.post("/course-taken", async (req: Request, res: Response) => {
 	try {
 		const { classIds } = req.body;
 

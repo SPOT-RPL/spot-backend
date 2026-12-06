@@ -64,7 +64,6 @@ export async function getStudent(input: string | StudentFilter): Promise<Student
 	});
 }
 
-
 export async function getStudentProjects(npm: string) {
 	return await prisma.tugasBesar.findMany({
 		where: {
@@ -106,7 +105,6 @@ export async function takeCourse(npm: string, classIds: number[]) {
 		}))
 	});
 }
-
 
 export async function isStudentEnrolled(npm: string, projectId: number) {
 	const project = await prisma.tugasBesar.findFirst({

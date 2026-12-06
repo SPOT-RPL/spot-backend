@@ -298,3 +298,17 @@ export async function getStudentExamSchedule(npm: string) {
 		}
 	})
 }
+
+export async function getStudentPresentationSchedule(npm: string) {
+	return await prisma.jadwalPresentasi.findMany({
+		where: {
+			kelompok: {
+				anggotaKelompok: {
+					some: {
+						npm_mahasiswa: npm
+					}
+				}
+			}
+		}
+	});
+}
