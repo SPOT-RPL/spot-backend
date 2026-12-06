@@ -151,10 +151,10 @@ export async function checkScheduleConflict(nidn: string, groupId: number, tangg
         where: {
             tanggal: new Date(`${tanggal}T00:00:00.000Z`),
             jam_mulai: {
-                lt: new Date(`1970-01-01T${jamSelesai}:00.000Z`)
+                lt: jamSelesai
             },
             jam_selesai: {
-                gt: new Date(`1970-01-01T${jamMulai}:00.000Z`)
+                gt: jamMulai
             },
             id_kelompok: {
                 not: groupId
@@ -191,8 +191,8 @@ export async function saveGroupSchedule(nidn: string, groupId: number, tanggal: 
 
     const data = {
         tanggal: new Date(`${tanggal}T00:00:00.000Z`),
-        jam_mulai: new Date(`1970-01-01T${jamMulai}:00.000Z`),
-        jam_selesai: new Date(`1970-01-01T${jamSelesai}:00.000Z`),
+        jam_mulai: jamMulai,
+        jam_selesai: jamSelesai,
         id_ruangan: idRuangan
     };
 
