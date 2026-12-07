@@ -66,6 +66,8 @@ model Lecturer {
   pengguna Pengguna @relation(fields: [UUID], references: [UUID])
   kelas Kelas[]
   jadwalUjian jadwalUjian[]
+  laporanDiajukan  LecturerReport[] @relation("LecturerReportPelapor")
+  laporanPengganti LecturerReport[] @relation("LecturerReportPengganti")
 	@@map("Dosen")
 }
 
@@ -221,6 +223,7 @@ model jadwalUjian {
   matakuliah Matakuliah @relation(fields: [kode_mk], references: [kode_mk])
   ruangan Ruangan @relation(fields: [id_ruangan], references: [id_ruangan])
   lecturer Lecturer @relation(fields: [nidnDosenPengawas], references: [nidn])
+  lecturerReport LecturerReport[]
 }
 
 model RefreshToken {
@@ -232,4 +235,15 @@ model RefreshToken {
   pengguna Pengguna @relation(fields: [userUUID], references: [UUID], onDelete: Cascade)
 
   @@index([userUUID])
+}
+
+model LecturerReport {
+  id_report Int @id @default(autoincrement())
+  nidn String @db.Char(10)
+  id_jadwalUjian Int
+  nidnPengganti String @db.Char(10) 
+
+  pelapor Lecturer @relation("LecturerReportPelapor",fields: [nidn], references: [nidn])
+  pengganti Lecturer @relation("LecturerReportPengganti", fields: [nidnPengganti], references: [nidn])
+  ujian jadwalUjian @relation(fields: [id_jadwalUjian], references: [id_jadwalUjian])
 }
