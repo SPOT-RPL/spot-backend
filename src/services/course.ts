@@ -73,30 +73,84 @@ export async function getAllCourse() {
     });
 }
 
-export async function updateCourse(kodeMk: string, namaMkBaru: string, idKelas: number, namaKelasBaru: string) {
-    const data = await prisma.matakuliah.update({
-        where: {
-            kode_mk: kodeMk
-        },
-        data: {
-            nama_mk: namaMkBaru,
-            kelas: {
-                update: {
-                    where: {
-                        id_kelas: idKelas
-                    },
-                    data: {
-                        nama_kelas: namaKelasBaru
+export type updateCourseInput = createCourseInput & {idKelas : number};
+
+export async function updateCourse({kode_mk, idKelas, nama_mk, nama_kelas, nidn, jadwalKuliah} : updateCourseInput) {
+    return prisma.$transaction(async tx => {
+        const kelas = await tx.kelas.findFirst({
+            where: { id_kelas: idKelas, kode_mk },
+            select: { id_kelas: true }
+        });
+
+        if (!kelas) return { status: "not_found" } as const;
+
+        const sesiBertabrakan = jadwalKuliah.some((sesi, index) =>
+            jadwalKuliah.slice(index + 1).some(lain =>
+                sesi.hari === lain.hari &&
+                sesi.jam_mulai < lain.jam_akhir &&
+                sesi.jam_akhir > lain.jam_mulai
+            )
+        );
+
+        if (sesiBertabrakan) {
+            return {
+                status: "conflict",
+                message: "Ada sesi yang saling bentrok dalam jadwal baru"
+            } as const;
+        }
+
+        const bentrok = await tx.jadwalKuliah.findFirst({
+            where: {
+                id_kelas: { not: idKelas },
+                OR: jadwalKuliah.map(sesi => ({
+                    hari: sesi.hari,
+                    jam_mulai: { lt: sesi.jam_akhir },
+                    jam_akhir: { gt: sesi.jam_mulai },
+                    OR: [{ kelas: { nidn } }, { id_ruangan: sesi.id_ruangan }]
+                }))
+            },
+            include: {
+                kelas: { select: { nidn: true, kode_mk: true, nama_kelas: true } }
+            }
+        });
+
+        if (bentrok) {
+            return {
+                status: "conflict",
+                message: bentrok.kelas.nidn === nidn
+                    ? "Dosen sudah mengajar pada jam tersebut"
+                    : "Ruangan sudah dipakai pada jam tersebut",
+                bentrok
+            } as const;
+        }
+
+        await tx.jadwalKuliah.deleteMany({ where: { id_kelas: idKelas } });
+
+        const data = await tx.matakuliah.update({
+            where: { kode_mk },
+            data: {
+                nama_mk,
+                kelas: {
+                    update: {
+                        where: { id_kelas: idKelas },
+                        data: {
+                            nama_kelas,
+                            dosen: { connect: { nidn } },
+                            jadwalKuliah: { createMany: { data: jadwalKuliah } }
+                        }
                     }
                 }
+            },
+            include: {
+                kelas: {
+                    where: { id_kelas: idKelas },
+                    include: { jadwalKuliah: true }
+                }
             }
-        },
-        include: {
-            kelas: true
-        }
-    });
+        });
 
-    return data;
+        return { status: "updated", data } as const;
+    }, { isolationLevel: "Serializable" });
 }
 
 export async function courseDetail(kode_mk: string) {

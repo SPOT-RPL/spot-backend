@@ -6,9 +6,10 @@ import { requireRole } from "../middleware/requireRole";
 import { getAdminStatistics, getLatestActivity } from "../services/admin";
 import { createStudent, getAllStudent, getStudent, studentDetail, updateStudent } from "../services/student";
 import { createLecturer, getAllLecturer, getLecturer, lecturerDetail, updateLecturer } from "../services/lecturer";
-import { courseDetail, createCourse, getAllCourse } from "../services/course";
+import { courseDetail, createCourse, getAllCourse, updateCourse } from "../services/course";
 import { getPresentationSchedule } from "../services/schedule";
 import { getAllUserActivity } from "../services/user";
+import { Hari } from "../../generated/prisma/enums";
 
 const router = express.Router();
 
@@ -280,6 +281,57 @@ router.post("/courses", async (req: Request, res: Response) => {
 		console.error(error);
 		return res.status(500).json({ message: "Internal server error" });
 	}
+});
+
+router.put("/courses", async (req: Request, res: Response) => {
+    const { kode_mk, id_kelas, nama_mk, nama_kelas, nidn, jadwalKuliah } = req.body ?? {};
+    const hariValid = Object.values(Hari);
+    const jamValid = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+    if (
+        ![kode_mk, nama_mk, nama_kelas, nidn].every(
+            value => typeof value === "string" && value.trim()
+        ) ||
+        !Number.isSafeInteger(id_kelas) || id_kelas <= 0 ||
+        !Array.isArray(jadwalKuliah) || jadwalKuliah.length === 0 ||
+        jadwalKuliah.some(sesi =>
+            !sesi || !hariValid.includes(sesi.hari) ||
+            typeof sesi.jam_mulai !== "string" || !jamValid.test(sesi.jam_mulai) ||
+            typeof sesi.jam_akhir !== "string" || !jamValid.test(sesi.jam_akhir) ||
+            sesi.jam_mulai >= sesi.jam_akhir ||
+            !Number.isSafeInteger(sesi.id_ruangan) || sesi.id_ruangan <= 0
+        )
+    ) {
+        return res.status(400).json({ message: "Data kelas atau jadwal tidak valid" });
+    }
+
+    try {
+        if (!await getLecturer({ nidn })) {
+            return res.status(404).json({ message: "Dosen tidak ditemukan" });
+        }
+
+        const result = await updateCourse({
+            kode_mk, idKelas: id_kelas, nama_mk, nama_kelas, nidn,
+            jadwalKuliah: jadwalKuliah.map(({ hari, jam_mulai, jam_akhir, id_ruangan }) => ({
+                hari, jam_mulai, jam_akhir, id_ruangan
+            }))
+        });
+
+        if (result.status=== "not_found") {
+            return res.status(404).json({ message: "Kelas tidak ditemukan" });
+        }
+
+        return result.status === "conflict"
+            ? res.status(409).json(result)
+            : res.status(200).json(result.data);
+    } catch (error) {
+        if (error instanceof Error && "code" in error && error.code === "P2034") {
+            return res.status(409).json({ message: "Jadwal berubah. Coba simpan lagi." });
+        }
+
+        console.error(error);
+        return res.status(500).json({ message: "Internal server error" });
+    }
 });
 
 router.get("/courses/:kodeMk", async (req: Request, res: Response) => {
