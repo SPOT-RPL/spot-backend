@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from "express";
-import {getStudentProjects, getTakenCourses, takeCourse } from "../services/student";
+import {getStudentProjects, getStudentsActivities, getTakenCourses, takeCourse} from "../services/student";
 import { protect } from "../middleware/protect"
 import { requireRole } from "../middleware/requireRole";
 import { getAllCourse } from "../services/course";
@@ -73,5 +73,13 @@ router.post("/course-taken", async (req: Request, res: Response) => {
 		res.status(500).json({ message: "Internal server error" })
 	}
 });
-
-export default router;  
+router.get("/activities", async (req, res) => {
+	try {
+		return res.status(200).json(
+			await getStudentsActivities(req.UUID!)
+		);
+	} catch {
+		return res.status(500).json({ message: "Internal server error" });
+	}
+});
+export default router;

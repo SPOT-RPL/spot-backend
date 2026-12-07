@@ -39,23 +39,25 @@ export async function createCourse(input: createCourseInput) {
 
 export async function getAllCourse() {
     return await prisma.matakuliah.findMany({
-        select: {
-            nama_mk: true,
-            kelas: {
-                select: {
-                    nama_kelas: true,
-                    dosen: {
-                        select: {
-                            pengguna: {
-                                select: {
-                                    nama_lengkap: true
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+       select : {
+           kode_mk:true,
+           nama_mk : true,
+           kelas : {
+               select : {
+                   id_kelas:true,
+                   nama_kelas : true,
+                   dosen : {
+                       select : {
+                           pengguna : {
+                               select : {
+                                   nama_lengkap : true
+                               }
+                           }
+                       }
+                   }
+               }
+           }
+       }
     });
 }
 
