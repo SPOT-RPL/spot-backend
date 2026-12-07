@@ -45,7 +45,8 @@ const upload = multer({
 router.get("/statistics", async (_req: Request, res: Response) => {
 	try {
 		res.status(200).json(await getAdminStatistics());
-	} catch {
+	} catch (error) {
+		console.log(error);
 		res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -53,7 +54,8 @@ router.get("/statistics", async (_req: Request, res: Response) => {
 router.get("/latest-activity", async (_req: Request, res: Response) => {
 	try {
 		res.status(200).json(await getLatestActivity());
-	} catch {
+	} catch (error) {
+		console.log(error);
 		res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -61,7 +63,8 @@ router.get("/latest-activity", async (_req: Request, res: Response) => {
 router.get("/presentation-schedule", async (_req: Request, res: Response) => {
 	try {
 		res.status(200).json(await getPresentationSchedule());
-	} catch {
+	} catch (error) {
+		console.log(error);
 		res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -70,7 +73,8 @@ router.get("/presentation-schedule", async (_req: Request, res: Response) => {
 router.get("/student", async (_req: Request, res: Response) => {
 	try {
 		res.status(200).json(await getAllStudent());
-	} catch {
+	} catch (error) {
+		console.log(error);
 		res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -122,7 +126,8 @@ function createFileUploadEndpoint<Row>(
 				message: successMessage,
 				rowsCreated: rows.length,
 			});
-		} catch {
+		} catch (error) {
+			console.log(error);
 			return res.status(500).json({ message: "Internal server error" });
 		}
 	};
@@ -146,7 +151,8 @@ router.get("/student/:npm", async (req: Request, res: Response) => {
 		}
 
 		return res.status(200).json(mahasiswa);
-	} catch {
+	} catch (error) {
+		console.log(error);
 		return res.status(500).json({
 			message: "Internal server error",
 		});
@@ -185,7 +191,8 @@ router.put("/student/:npm", async (req: Request, res: Response) => {
 					idKelasDihapus ?? [],
 				),
 			);
-	} catch {
+	} catch (error) {
+		console.log(error);
 		return res.status(500).json({
 			message: "Internal server error",
 		});
@@ -196,7 +203,8 @@ router.put("/student/:npm", async (req: Request, res: Response) => {
 router.get("/lecturer", async (_req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getAllLecturer());
-	} catch {
+	} catch (error) {
+		console.log(error);
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -215,7 +223,8 @@ router.post("/lecturer", async (req: Request, res: Response) => {
 
 		const data = await createLecturer({ nidn, email, fullName });
 		return res.status(200).json(data);
-	} catch {
+	} catch (error) {
+		console.log(error);
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -230,7 +239,8 @@ router.get("/lecturer/:nidn", async (req: Request, res: Response) => {
 		}
 
 		return res.status(200).json(dosen);
-	} catch {
+	} catch (error) {
+		console.log(error);
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -262,7 +272,8 @@ router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 					statusPengguna,
 				),
 			);
-	} catch {
+	} catch (error) {
+		console.log(error);
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -278,7 +289,8 @@ router.post(
 router.get("/courses", async (_req: Request, res: Response) => {
 	try {
 		return res.status(200).json(await getAllCourse());
-	} catch {
+	} catch (error) {
+		console.log(error);
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
