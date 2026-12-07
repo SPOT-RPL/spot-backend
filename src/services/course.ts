@@ -7,7 +7,7 @@ export type createCourseInput = {
     nama_mk: string;
     nama_kelas: string;
     nidn: string;
-    jadwalKuliah: {
+    jadwalKuliah: { 
         hari: Hari;
         jam_mulai: string;
         jam_akhir: string;
@@ -48,6 +48,7 @@ export async function getAllCourse() {
                    nama_kelas : true,
                    dosen : {
                        select : {
+                        nidn : true,
                            pengguna : {
                                select : {
                                    nama_lengkap : true
