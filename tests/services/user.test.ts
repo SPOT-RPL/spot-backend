@@ -1,24 +1,13 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { Role, StatusPengguna } from "../../generated/prisma/enums.ts";
+import { prismaMock } from "../context.ts";
 
-const mockFindUnique = mock();
-const mockUpdateMany = mock();
-const mockCreate = mock();
-
-mock.module("../../src/lib/prisma.ts", () => ({
-	default: {
-		pengguna: {
-			findUnique: mockFindUnique,
-			updateMany: mockUpdateMany,
-			create: mockCreate
-		}
-	}
-}));
+const mockUpdateMany = prismaMock.pengguna.updateMany;
+const mockCreate = prismaMock.pengguna.create;
 
 const { changeUserPassword, createUser } = await import("../../src/services/user.ts");
 
 beforeEach(() => {
-	mockFindUnique.mockReset();
 	mockUpdateMany.mockReset();
 	mockCreate.mockReset();
 });

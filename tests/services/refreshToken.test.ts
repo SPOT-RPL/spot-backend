@@ -1,18 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-
-const prismaMock = {
-	refreshToken: {
-		create: mock(),
-		findUnique: mock(),
-		deleteMany: mock(),
-	},
-};
+import { prismaMock } from "../context.ts";
 
 const verifyRefreshTokenMock = mock();
-
-mock.module("../../src/lib/prisma", () => ({
-	default: prismaMock,
-}));
 
 mock.module("../../src/lib/jwt", () => ({
 	verifyRefreshToken: verifyRefreshTokenMock,

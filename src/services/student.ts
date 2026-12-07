@@ -90,15 +90,15 @@ export async function getStudent(
 
 	let filter: StudentWhereInput[] = [];
 	if (input.npm) {
-		filter.concat({ npm: input.npm });
+		filter.push({ npm: input.npm });
 	}
 
 	if (input.email) {
-		filter.concat({ pengguna: { email: input.email } });
+		filter.push({ pengguna: { email: input.email } });
 	}
 
 	if (input.UUID) {
-		filter.concat({ pengguna: { UUID: input.UUID } });
+		filter.push({ UUID: input.UUID });
 	}
 
 	return await prisma.student.findFirst({
