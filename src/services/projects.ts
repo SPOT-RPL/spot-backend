@@ -1,9 +1,10 @@
+import type { statusTugasBesar } from "../../generated/prisma/enums.ts";
 import prisma from "../lib/prisma.ts";
 
 export async function getProject(projectId: number) {
 	return await prisma.tugasBesar.findFirst({
 		where: {
-			id_tubes: projectId
+			id_tubes: projectId,
 		},
 		include: {
 			kelas: {
@@ -13,27 +14,27 @@ export async function getProject(projectId: number) {
 							pengguna: {
 								select: {
 									nama_lengkap: true,
-									email: true
-								}
-							}
-						}
-					}
-				}
-			}
-		}
+									email: true,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
 	});
 }
 
 export async function getProjectGroups(projectId: number) {
 	return await prisma.kelompok.findMany({
 		where: {
-			id_tubes: projectId
+			id_tubes: projectId,
 		},
 		include: {
 			jadwalPresentasi: {
 				include: {
-					ruangan: true
-				}
+					ruangan: true,
+				},
 			},
 			anggotaKelompok: {
 				include: {
@@ -42,14 +43,14 @@ export async function getProjectGroups(projectId: number) {
 							pengguna: {
 								select: {
 									nama_lengkap: true,
-									email: true
-								}
-							}
-						}
-					}
-				}
-			}
-		}
+									email: true,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
 	});
 }
 
@@ -66,10 +67,10 @@ export async function getProjectGroupDetail(groupId: number) {
 					maksimal_kel: true,
 					kelas: {
 						select: {
-							nama_kelas: true
-						}
-					}
-				}
+							nama_kelas: true,
+						},
+					},
+				},
 			},
 			jadwalPresentasi: {
 				select: {
@@ -78,10 +79,10 @@ export async function getProjectGroupDetail(groupId: number) {
 					jam_selesai: true,
 					ruangan: {
 						select: {
-							nama_ruangan: true
-						}
-					}
-				}
+							nama_ruangan: true,
+						},
+					},
+				},
 			},
 			anggotaKelompok: {
 				select: {
@@ -90,25 +91,28 @@ export async function getProjectGroupDetail(groupId: number) {
 						select: {
 							pengguna: {
 								select: {
-									nama_lengkap: true
-								}
-							}
-						}
-					}
-				}
-			}
-		}
+									nama_lengkap: true,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
 	});
 }
 
-export async function setProjectGroupMembers(groupId: number, npmAnggota: string[]) {
+export async function setProjectGroupMembers(
+	groupId: number,
+	npmAnggota: string[],
+) {
 	const kelompok = await prisma.kelompok.findFirst({
 		where: {
 			id_kelompok: groupId,
 		},
 		include: {
-			tugasBesar: true
-		}
+			tugasBesar: true,
+		},
 	});
 
 	if (!kelompok) return null;
@@ -123,23 +127,26 @@ export async function setProjectGroupMembers(groupId: number, npmAnggota: string
 		await tx.anggotaKelompok.deleteMany({
 			where: {
 				id_kelompok: groupId,
-				npm_mahasiswa: { notIn: anggota }
-			}
+				npm_mahasiswa: { notIn: anggota },
+			},
 		});
 
 		await tx.anggotaKelompok.createMany({
-			data: anggota.map(npm => ({
+			data: anggota.map((npm) => ({
 				id_kelompok: groupId,
-				npm_mahasiswa: npm
+				npm_mahasiswa: npm,
 			})),
-			skipDuplicates: true
+			skipDuplicates: true,
 		});
 
 		return await tx.kelompok.update({
 			where: { id_kelompok: groupId },
 			data: {
-				statusKelompok: anggota.length === kelompok.tugasBesar.maksimal_kel ? "Penuh" : "Terbuka"
-			}
+				statusKelompok:
+					anggota.length === kelompok.tugasBesar.maksimal_kel
+						? "Penuh"
+						: "Terbuka",
+			},
 		});
 	});
 }
@@ -148,26 +155,26 @@ export async function joinProjectGroup(npm: string, groupId: number) {
 	return await prisma.anggotaKelompok.create({
 		data: {
 			npm_mahasiswa: npm,
-			id_kelompok: groupId
-		}
+			id_kelompok: groupId,
+		},
 	});
 }
 
 export type ProjectCreateInput = {
-	nidn: string,
-	idKelas: number,
-	deskripsi: string,
-	pendaftaranMulai: string,
-	pendaftaranAkhir: string,
-	jumlahKelompok: number,
-	maksimalAnggota: number
-}
+	nidn: string;
+	idKelas: number;
+	deskripsi: string;
+	pendaftaranMulai: string;
+	pendaftaranAkhir: string;
+	jumlahKelompok: number;
+	maksimalAnggota: number;
+};
 export async function createProject(input: ProjectCreateInput) {
 	const kelas = await prisma.kelas.findFirst({
 		where: {
 			id_kelas: input.idKelas,
-			nidn: input.nidn
-		}
+			nidn: input.nidn,
+		},
 	});
 
 	if (!kelas) return null;
@@ -181,29 +188,29 @@ export async function createProject(input: ProjectCreateInput) {
 			pendaftaran_akhir: new Date(input.pendaftaranAkhir),
 			statusPendaftaran: "Pendaftaran",
 			kelas: {
-				connect: { id_kelas: input.idKelas }
+				connect: { id_kelas: input.idKelas },
 			},
 			kelompok: {
 				create: Array.from({ length: input.jumlahKelompok }, () => ({
 					statusKelompok: "Terbuka" as const,
-					timestamp: new Date()
-				}))
-			}
+					timestamp: new Date(),
+				})),
+			},
 		},
 		include: {
-			kelompok: true
-		}
+			kelompok: true,
+		},
 	});
 }
 
 export type ProjectUpdateInput = {
-	projectId: number,
-	start: string,
-	end: string,
-	groupAmount: number,
-	maxGroupSize: number,
-	groupStatus: boolean
-}
+	projectId: number;
+	start: string;
+	end: string;
+	groupAmount: number;
+	maxGroupSize: number;
+	groupStatus: boolean;
+};
 export async function updateProject(input: ProjectUpdateInput) {
 	const tubes = await prisma.tugasBesar.findFirst({
 		where: {
@@ -216,28 +223,29 @@ export async function updateProject(input: ProjectUpdateInput) {
 					_count: {
 						select: {
 							anggotaKelompok: true,
-							jadwalPresentasi: true
-						}
-					}
+							jadwalPresentasi: true,
+						},
+					},
 				},
 				orderBy: {
-					id_kelompok: "desc"
-				}
-			}
-		}
+					id_kelompok: "desc",
+				},
+			},
+		},
 	});
 
 	if (!tubes) return null;
 
-	if (tubes.kelompok.some(k => k._count.anggotaKelompok > input.maxGroupSize)) {
+	if (
+		tubes.kelompok.some((k) => k._count.anggotaKelompok > input.maxGroupSize)
+	) {
 		throw new Error("Capacity too small");
 	}
 
 	const selisih = input.groupAmount - tubes.kelompok.length;
 
-	const kosong = tubes.kelompok.filter(k =>
-		k._count.anggotaKelompok === 0 &&
-		k._count.jadwalPresentasi === 0
+	const kosong = tubes.kelompok.filter(
+		(k) => k._count.anggotaKelompok === 0 && k._count.jadwalPresentasi === 0,
 	);
 
 	if (selisih < 0 && kosong.length < -selisih) {
@@ -250,8 +258,8 @@ export async function updateProject(input: ProjectUpdateInput) {
 				data: Array.from({ length: selisih }, () => ({
 					id_tubes: input.projectId,
 					statusKelompok: "Terbuka" as const,
-					timestamp: new Date()
-				}))
+					timestamp: new Date(),
+				})),
 			});
 		}
 
@@ -259,9 +267,9 @@ export async function updateProject(input: ProjectUpdateInput) {
 			await tx.kelompok.deleteMany({
 				where: {
 					id_kelompok: {
-						in: kosong.slice(0, -selisih).map(k => k.id_kelompok)
-					}
-				}
+						in: kosong.slice(0, -selisih).map((k) => k.id_kelompok),
+					},
+				},
 			});
 		}
 
@@ -272,8 +280,8 @@ export async function updateProject(input: ProjectUpdateInput) {
 				pendaftaran_akhir: new Date(input.end),
 				jumlah_kel: input.groupAmount,
 				maksimal_kel: input.maxGroupSize,
-				pendaftaran_dibuka: input.groupStatus
-			}
+				pendaftaran_dibuka: input.groupStatus,
+			},
 		});
 	});
 }
@@ -371,4 +379,15 @@ export async function setStudentProjectGroup(npm: string, groupId: number) {
 
         return keanggotaan;
     }, { isolationLevel: "Serializable" });
+}
+export async function updateProjectStatus(
+	projectId: number,
+	status: statusTugasBesar,
+) {
+	return await prisma.tugasBesar.update({
+		where: { id_tubes: projectId },
+		data: {
+			statusPendaftaran: status,
+		},
+	});
 }
