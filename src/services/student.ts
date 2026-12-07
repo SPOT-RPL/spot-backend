@@ -2,6 +2,7 @@ import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
 import { createUser } from "./user.ts";
 import type { StatusPengguna, Student } from "../../generated/prisma/client.ts";
+import type { StudentWhereInput } from "../../generated/prisma/models.ts";
 
 export async function getStudentPresentationSchedule(npm: string) {
 	return await prisma.jadwalPresentasi.findMany({
@@ -9,11 +10,11 @@ export async function getStudentPresentationSchedule(npm: string) {
 			kelompok: {
 				anggotaKelompok: {
 					some: {
-						npm_mahasiswa: npm
-					}
-				}
-			}
-		}
+						npm_mahasiswa: npm,
+					},
+				},
+			},
+		},
 	});
 }
 
@@ -24,11 +25,11 @@ export async function getTakenCourses(npm: string) {
 				some: {
 					pengambilanMatakuliah: {
 						some: {
-							npm_mahasiswa: npm
-						}
-					}
-				}
-			}
+							npm_mahasiswa: npm,
+						},
+					},
+				},
+			},
 		},
 		include: {
 			kelas: {
@@ -41,20 +42,20 @@ export async function getTakenCourses(npm: string) {
 					id_kelas: true,
 					nama_kelas: true,
 				},
-			}
+			},
 		},
 	});
 }
 export async function getStudentsActivities(npm: string) {
 	return await prisma.aktivitas.findMany({
 		where: {
-			pengguna:{
+			pengguna: {
 				is: {
 					mahasiswa: {
 						is: { npm },
 					},
 				},
-			}
+			},
 		},
 		select: {
 			id_aktivitas: true,
@@ -65,33 +66,45 @@ export async function getStudentsActivities(npm: string) {
 		orderBy: {
 			waktu: "desc",
 		},
-	})
+	});
 }
 export type StudentFilter = {
-	npm?: string,
-	email?: string,
-	UUID?: string
-}
+	npm?: string;
+	email?: string;
+	UUID?: string;
+};
 
 export async function getStudent(userUUID: string): Promise<Student | null>;
-export async function getStudent(filter: StudentFilter): Promise<Student | null>;
-export async function getStudent(input: string | StudentFilter): Promise<Student | null> {
+export async function getStudent(
+	filter: StudentFilter,
+): Promise<Student | null>;
+export async function getStudent(
+	input: string | StudentFilter,
+): Promise<Student | null> {
 	if (typeof input === "string") {
 		const UUID = input;
 		return await prisma.student.findUnique({
-			where: { UUID }
+			where: { UUID },
 		});
 	}
 
-	const filter = input;
-	const compiledFilter = Object.entries(filter).map(([key, value]) => ({
-		[key]: value
-	}));
+	let filter: StudentWhereInput[] = [];
+	if (input.npm) {
+		filter.concat({ npm: input.npm });
+	}
+
+	if (input.email) {
+		filter.concat({ pengguna: { email: input.email } });
+	}
+
+	if (input.UUID) {
+		filter.concat({ pengguna: { UUID: input.UUID } });
+	}
 
 	return await prisma.student.findFirst({
 		where: {
-			OR: compiledFilter
-		}
+			OR: filter,
+		},
 	});
 }
 
@@ -101,16 +114,16 @@ export async function getStudentProjects(npm: string) {
 			kelas: {
 				pengambilanMatakuliah: {
 					some: {
-						npm_mahasiswa: npm
-					}
-				}
-			}
+						npm_mahasiswa: npm,
+					},
+				},
+			},
 		},
 		select: {
-			id_tubes:true,
+			id_tubes: true,
 			deskripsi: true,
 			pendaftaran_akhir: true,
-			statusPendaftaran:true,
+			statusPendaftaran: true,
 			kelas: {
 				include: {
 					matakuliah: true,
@@ -124,17 +137,17 @@ export async function getStudentProjects(npm: string) {
 						},
 					},
 				},
-			}
-		}
-	})
+			},
+		},
+	});
 }
 
 export async function takeCourse(npm: string, classIds: number[]) {
 	return await prisma.pengambilanMatakuliah.createMany({
 		data: classIds.map((id: number) => ({
 			npm_mahasiswa: npm,
-			id_kelas: id
-		}))
+			id_kelas: id,
+		})),
 	});
 }
 
@@ -145,123 +158,139 @@ export async function isStudentEnrolled(npm: string, projectId: number) {
 			kelas: {
 				pengambilanMatakuliah: {
 					some: {
-						npm_mahasiswa: npm
-					}
-				}
-			}
+						npm_mahasiswa: npm,
+					},
+				},
+			},
 		},
 		select: {
-			id_tubes: true
-		}
+			id_tubes: true,
+		},
 	});
 
 	return project !== null;
 }
 
 export type StudentCreateInput = {
-	npm: string,
-	email: string,
-	fullName: string
-}
+	npm: string;
+	email: string;
+	fullName: string;
+};
 export async function createStudent(data: StudentCreateInput) {
 	const { npm, email, fullName } = data;
 
-	const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
-	const generatedSuffix = Array.from({ length: 4 }, () => chars[randomInt(chars.length)]).join("");
+	const chars =
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+	const generatedSuffix = Array.from(
+		{ length: 4 },
+		() => chars[randomInt(chars.length)],
+	).join("");
 	const generatedPassword = `${npm}${generatedSuffix}`;
 
-	const user = await createUser({ email, nama_lengkap: fullName }, generatedPassword, "Student");
+	const user = await createUser(
+		{ email, nama_lengkap: fullName },
+		generatedPassword,
+		"Student",
+	);
 
 	const student = await prisma.student.create({
 		data: {
 			npm,
-			UUID: user.UUID
-		}
+			UUID: user.UUID,
+		},
 	});
 
 	user.password = generatedPassword;
 
 	return {
 		...student,
-		...user
+		...user,
 	};
 }
 
 export async function getAllStudent() {
-    const data = await prisma.student.findMany({
-        select: {
-            pengguna: {
-                select: {
-                    nama_lengkap: true,
-                    email: true,
-                    timestamp: true,
-                    status: true
-                }
-            }
-        }
-    });
+	const data = await prisma.student.findMany({
+		select: {
+			pengguna: {
+				select: {
+					nama_lengkap: true,
+					email: true,
+					timestamp: true,
+					status: true,
+				},
+			},
+		},
+	});
 
-    return data;
+	return data;
 }
 
 export async function studentDetail(npm: string) {
-    const data = await prisma.student.findUnique({
-        where: {
-            npm: npm
-        }, select: {
-            npm: true,
-            pengguna: {
-                select: {
-                    nama_lengkap: true,
-                    email: true,
-                    status: true
-                }
-            }, pengambilanMatakuliah: {
-                select: {
-                    id_kelas: true,
-                    kelas: {
-                        select: {
-                            nama_kelas: true,
-                            matakuliah: {
-                                select: {
-                                    nama_mk: true
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    })
-    return data;
+	const data = await prisma.student.findUnique({
+		where: {
+			npm: npm,
+		},
+		select: {
+			npm: true,
+			pengguna: {
+				select: {
+					nama_lengkap: true,
+					email: true,
+					status: true,
+				},
+			},
+			pengambilanMatakuliah: {
+				select: {
+					id_kelas: true,
+					kelas: {
+						select: {
+							nama_kelas: true,
+							matakuliah: {
+								select: {
+									nama_mk: true,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	});
+	return data;
 }
 
-export async function updateStudent(nama_lengkap: string, npmBaru: string, npmLama: string, email: string, statusPengguna: StatusPengguna, idKelasDihapus: number[]) {
-    const deleted = await prisma.pengambilanMatakuliah.deleteMany({
-        where: {
-            npm_mahasiswa: npmLama,
-            id_kelas: {
-                in: idKelasDihapus
-            }
-        }
-    })
+export async function updateStudent(
+	nama_lengkap: string,
+	npmBaru: string,
+	npmLama: string,
+	email: string,
+	statusPengguna: StatusPengguna,
+	idKelasDihapus: number[],
+) {
+	const deleted = await prisma.pengambilanMatakuliah.deleteMany({
+		where: {
+			npm_mahasiswa: npmLama,
+			id_kelas: {
+				in: idKelasDihapus,
+			},
+		},
+	});
 
+	const data = await prisma.student.update({
+		where: {
+			npm: npmLama,
+		},
+		data: {
+			npm: npmBaru,
+			pengguna: {
+				update: {
+					nama_lengkap: nama_lengkap,
+					email: email,
+					status: statusPengguna,
+				},
+			},
+		},
+	});
 
-    const data = await prisma.student.update({
-        where: {
-            npm: npmLama,
-        },
-        data: {
-            npm: npmBaru,
-            pengguna: {
-                update: {
-                    nama_lengkap: nama_lengkap,
-                    email: email,
-                    status: statusPengguna
-                }
-            }
-        }
-    })
-
-    return { data, deleted };
+	return { data, deleted };
 }
