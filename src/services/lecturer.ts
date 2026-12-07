@@ -112,22 +112,21 @@ export async function getLecturerStatistics(nidn: string) {
 }
 
 export async function getAllLecturer() {
-    const data = await prisma.lecturer.findMany({
-        select: {
-            pengguna: {
-                select: {
-                    nama_lengkap: true,
-                    email: true,
-                    timeStamp: true,
-                    status: true
-                }
-            }
-        }
-    });
+	const data = await prisma.lecturer.findMany({
+		select: {
+			pengguna: {
+				select: {
+					nama_lengkap: true,
+					email: true,
+					timestamp: true,
+					status: true,
+				},
+			},
+		},
+	});
 
-    return data;
+	return data;
 }
-
 
 export async function lecturerDetail(nidn: string) {
     const data = await prisma.lecturer.findUnique({
