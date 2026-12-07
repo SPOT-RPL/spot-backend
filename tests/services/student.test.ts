@@ -120,7 +120,7 @@ describe("createStudent()", () => {
 			password: "john",
 			nama_lengkap: "John Smith",
 			status: "Aktif" as StatusPengguna,
-			timeStamp: new Date(),
+			timestamp: new Date(),
 			role: "Student" as Role
 		};
 
