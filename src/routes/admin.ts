@@ -3,7 +3,7 @@ import multer from "multer";
 import XLSX from "xlsx";
 import { protect } from "../middleware/protect"
 import { requireRole } from "../middleware/requireRole";
-import { getAdminStatistics, getLatestActivity} from "../services/admin";
+import { getAdminStatistics, getLatestActivity } from "../services/admin";
 import { createStudent, getAllStudent, getStudent, studentDetail, updateStudent } from "../services/student";
 import { createLecturer, getAllLecturer, getLecturer, lecturerDetail, updateLecturer } from "../services/lecturer";
 import { courseDetail, createCourse, getAllCourse } from "../services/course";
@@ -178,7 +178,7 @@ router.get("/lecturer", async (_req: Request, res: Response) => {
 
 router.post("/lecturer", async (req: Request, res: Response) => {
 	try {
-		const {nidn, email, fullName} = req.body;
+		const { nidn, email, fullName } = req.body;
 
 		if (!fullName || !nidn || !email) {
 			return res.status(400).json({ message: "All fields is required" })
@@ -187,8 +187,8 @@ router.post("/lecturer", async (req: Request, res: Response) => {
 		if (await getLecturer({ nidn: nidn })) {
 			return res.status(409).json({ message: "Email or NIDN already exists" })
 		}
-		
-		const data = await createLecturer({nidn, email, fullName});
+
+		const data = await createLecturer({ nidn, email, fullName });
 		return res.status(200).json(data);
 	} catch {
 		return res.status(500).json({ message: "Internal server error" })
@@ -254,9 +254,15 @@ router.get("/courses", async (_req: Request, res: Response) => {
 
 router.post("/courses", async (req: Request, res: Response) => {
 	try {
-		const { kode_mk, nama_mk, kelas, nidn } = req.body;
+		const { kode_mk, nama_mk, nama_kelas, nidn, id_ruangan, hari, waktu_mulai, waktu_akhir } = req.body ?? {};
+		const jadwalKuliah = hari.map((namaHari : string, index : number) => ({
+			hari: namaHari,
+			jam_mulai: waktu_mulai[index],
+			jam_akhir: waktu_akhir[index],
+			id_ruangan
+		}));
 
-		if (!kode_mk || !nama_mk || !kelas || !nidn) {
+		if (!kode_mk || !nama_mk || !nama_kelas || !nidn) {
 			return res.status(400).json({ message: "All fields are required" });
 		}
 
@@ -268,7 +274,7 @@ router.post("/courses", async (req: Request, res: Response) => {
 			return res.status(404).json({ message: "Lecturer not found" });
 		}
 
-		const data = await createCourse({kode_mk, nama_mk, kelas});
+		const data = await createCourse({ kode_mk, nama_mk, nama_kelas, nidn, jadwalKuliah });
 		return res.status(201).json(data);
 	} catch (error) {
 		console.error(error);
