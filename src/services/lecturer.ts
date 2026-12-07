@@ -118,7 +118,7 @@ export async function getAllLecturer() {
                 select: {
                     nama_lengkap: true,
                     email: true,
-                    timeStamp: true,
+                    timestamp: true,
                     status: true
                 }
             }

@@ -194,7 +194,7 @@ export async function getAllStudent() {
                 select: {
                     nama_lengkap: true,
                     email: true,
-                    timeStamp: true,
+                    timestamp: true,
                     status: true
                 }
             }
