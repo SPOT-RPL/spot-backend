@@ -35,7 +35,7 @@ export async function getPresentationSchedule() {
             }
         }, orderBy: {
             tanggal: "asc"
-        }, take: 4
+        }, take:4
     })
 
     return data;
@@ -287,10 +287,15 @@ export async function getStudentExamSchedule(npm: string) {
 		select: {
 			kelas: {
 				select: {
+                    nama_kelas: true,
 					matakuliah: {
 						select: {
 							nama_mk: true,
-							jadwalUjian: true
+							jadwalUjian: {
+                                include:{
+                                    ruangan:true,
+                                }
+                            }
 						}
 					}
 				}
@@ -309,6 +314,46 @@ export async function getStudentPresentationSchedule(npm: string) {
 					}
 				}
 			}
-		}
+		},
+        select: {
+            tanggal: true,
+            jam_mulai: true,
+            jam_selesai: true,
+            kelompok: {
+                select: {
+                    tugasBesar: {
+                        select: {
+                            pendaftaran_akhir:true,
+                            statusPendaftaran: true,
+                            kelas: {
+                                select: {
+                                    nama_kelas: true,
+                                    matakuliah: {
+                                        select: {
+                                            nama_mk: true,
+                                        }
+                                    }, dosen: {
+                                        select: {
+                                            pengguna: {
+                                                select: {
+                                                    nama_lengkap: true
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            ruangan:{
+                select:{
+                    nama_ruangan:true,
+                }
+            }
+        }, orderBy: {
+            tanggal: "asc"
+        }
 	});
 }
