@@ -55,6 +55,17 @@ export async function getAllCourse() {
                                }
                            }
                        }
+                   }, jadwalKuliah : {
+                    select : {
+                        hari : true,
+                        jam_mulai : true,
+                        jam_akhir : true,
+                        ruangan : {
+                            select : {
+                                nama_ruangan :true,
+                            }
+                        }
+                    }
                    }
                }
            }
