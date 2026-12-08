@@ -21,6 +21,7 @@ import {
 import { courseDetail, createCourse, getAllCourse } from "../services/course";
 import { getPresentationSchedule } from "../services/schedule";
 import { getAllUserActivity } from "../services/user";
+import { createActivity } from "../services/activity";
 
 const router = express.Router();
 
@@ -87,7 +88,15 @@ router.post("/student", async (req: Request, res: Response) => {
 			return res.status(409).json({ message: "Email or NPM already exist" });
 		}
 
-		return res.status(201).json(await createStudent({ npm, email, fullName }));
+		const data = await createStudent({ npm, email, fullName });
+
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Created Student Account",
+			detail: `Created Student Account:\n- NPM: ${npm}\n- Email: ${email}\n- Full Name: ${fullName}`,
+		});
+
+		return res.status(201).json(data);
 	} catch (error) {
 		return res.status(500).json({ message: "Internal server error" });
 	}
@@ -95,6 +104,7 @@ router.post("/student", async (req: Request, res: Response) => {
 
 function createFileUploadEndpoint<Row>(
 	createFunction: (data: Row) => Promise<unknown>,
+	logType: string,
 	successMessage: string,
 ) {
 	return async (req: Request, res: Response) => {
@@ -118,6 +128,12 @@ function createFileUploadEndpoint<Row>(
 
 			await Promise.all(rows.map((d) => createFunction(d)));
 
+			await createActivity({
+				userUUID: req.UUID!,
+				type: logType,
+				detail: `Created ${rows.length} new data`,
+			});
+
 			return res.status(200).json({
 				message: successMessage,
 				rowsCreated: rows.length,
@@ -131,7 +147,11 @@ function createFileUploadEndpoint<Row>(
 router.post(
 	"/student/import-file",
 	upload.single("file"),
-	createFileUploadEndpoint(createStudent, "Imported student accounts"),
+	createFileUploadEndpoint(
+		createStudent,
+		"Created Student Account",
+		"Imported student accounts",
+	),
 );
 
 router.get("/student/:npm", async (req: Request, res: Response) => {
@@ -155,36 +175,39 @@ router.get("/student/:npm", async (req: Request, res: Response) => {
 
 router.put("/student/:npm", async (req: Request, res: Response) => {
 	try {
-		const npmLama = req.params.npm as string;
-		const { nama_lengkap, npmBaru, email, statusPengguna, idKelasDihapus } =
-			req.body;
+		const oldNpm = req.params.npm as string;
+		const { fullName, npm, email, status, idKelasDihapus } = req.body;
 
-		if (!nama_lengkap || !npmBaru || !email || !statusPengguna) {
+		if (!fullName || !npm || !email || !status) {
 			return res.status(400).json({
-				message: "All fields are required",
+				message: "Missing required fields",
 			});
 		}
 
-		const mahasiswa = await studentDetail(npmLama);
+		const student = await studentDetail(oldNpm);
 
-		if (!mahasiswa) {
+		if (!student) {
 			return res.status(404).json({
 				message: "Student not found",
 			});
 		}
 
-		return res
-			.status(200)
-			.json(
-				await updateStudent(
-					nama_lengkap,
-					npmBaru,
-					npmLama,
-					email,
-					statusPengguna,
-					idKelasDihapus ?? [],
-				),
-			);
+		const data = await updateStudent(
+			fullName,
+			npm,
+			oldNpm,
+			email,
+			status,
+			idKelasDihapus ?? [],
+		);
+
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Updated Student Data",
+			detail: `Updated student data to \n- NPM: ${student.npm}\n- Email: ${student.pengguna.email}\n- Full Name: ${student.pengguna.nama_lengkap}`,
+		});
+
+		return res.status(200).json(data);
 	} catch {
 		return res.status(500).json({
 			message: "Internal server error",
@@ -209,11 +232,17 @@ router.post("/lecturer", async (req: Request, res: Response) => {
 			return res.status(400).json({ message: "All fields is required" });
 		}
 
-		if (await getLecturer({ nidn: nidn })) {
+		if (await getLecturer({ nidn })) {
 			return res.status(409).json({ message: "Email or NIDN already exists" });
 		}
 
 		const data = await createLecturer({ nidn, email, fullName });
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Created Lecturer Account",
+			detail: `Created Lecturer Account:\n- NIDN: ${nidn}\n- Email: ${email}\n- Full Name: ${fullName}`,
+		});
+
 		return res.status(200).json(data);
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
@@ -237,31 +266,29 @@ router.get("/lecturer/:nidn", async (req: Request, res: Response) => {
 
 router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 	try {
-		const nidnLama = req.params.nidn as string;
+		const oldNidn = req.params.nidn as string;
 
-		const { nama_lengkap, nidnBaru, email, statusPengguna } = req.body;
+		const { fullName, nidn, email, status } = req.body;
 
-		if (!nama_lengkap || !nidnBaru || !email || !statusPengguna) {
+		if (!fullName || !nidn || !email || !status) {
 			return res.status(400).json({ message: "All fields are required" });
 		}
 
-		const dosen = await lecturerDetail(nidnLama);
+		const dosen = await lecturerDetail(oldNidn);
 
 		if (!dosen) {
 			return res.status(404).json({ message: "Lecturer not found" });
 		}
 
-		return res
-			.status(200)
-			.json(
-				await updateLecturer(
-					nama_lengkap,
-					nidnBaru,
-					nidnLama,
-					email,
-					statusPengguna,
-				),
-			);
+		const data = await updateLecturer(fullName, nidn, oldNidn, email, status);
+
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Updated Lecturer Data",
+			detail: `Updated lecturer data to \n- NIDN: ${dosen.nidn}\n- Email: ${dosen.pengguna.email}\n- Full Name: ${dosen.pengguna.nama_lengkap}`,
+		});
+
+		return res.status(200).json(data);
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}
@@ -270,7 +297,11 @@ router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 router.post(
 	"/lecturer/import-file",
 	upload.single("file"),
-	createFileUploadEndpoint(createLecturer, "Imported lecturer accounts"),
+	createFileUploadEndpoint(
+		createLecturer,
+		"Created Lecturer Account",
+		"Imported lecturer accounts",
+	),
 );
 
 // Course management
@@ -285,28 +316,20 @@ router.get("/courses", async (_req: Request, res: Response) => {
 
 router.post("/courses", async (req: Request, res: Response) => {
 	try {
-		const {
-			kode_mk,
-			nama_mk,
-			nama_kelas,
-			nidn,
-			id_ruangan,
-			hari,
-			waktu_mulai,
-			waktu_akhir,
-		} = req.body ?? {};
-		const jadwalKuliah = hari.map((namaHari: string, index: number) => ({
+		const { code, name, className, nidn, roomId, day, startTime, endTime } =
+			req.body;
+		const jadwalKuliah = day.map((namaHari: string, index: number) => ({
 			hari: namaHari,
-			jam_mulai: waktu_mulai[index],
-			jam_akhir: waktu_akhir[index],
-			id_ruangan,
+			jam_mulai: startTime[index],
+			jam_akhir: endTime[index],
+			id_ruangan: roomId,
 		}));
 
-		if (!kode_mk || !nama_mk || !nama_kelas || !nidn) {
-			return res.status(400).json({ message: "All fields are required" });
+		if (!code || !name || !className || !nidn) {
+			return res.status(400).json({ message: "Missing required fields" });
 		}
 
-		if (await courseDetail(kode_mk)) {
+		if (await courseDetail(code)) {
 			return res.status(409).json({ message: "Course already exists" });
 		}
 
@@ -315,12 +338,19 @@ router.post("/courses", async (req: Request, res: Response) => {
 		}
 
 		const data = await createCourse({
-			kode_mk,
-			nama_mk,
-			nama_kelas,
+			kode_mk: code,
+			nama_mk: name,
+			nama_kelas: className,
 			nidn,
 			jadwalKuliah,
 		});
+
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Created Course",
+			detail: `Code: ${code}\nName: ${name}`,
+		});
+
 		return res.status(201).json(data);
 	} catch (error) {
 		console.error(error);
@@ -348,7 +378,7 @@ router.post(
 	"/courses/import-file",
 	protect,
 	requireRole("admin"),
-	createFileUploadEndpoint(createCourse, "Imported courses"),
+	createFileUploadEndpoint(createCourse, "Created Course", "Imported courses"),
 );
 
 //halaman aktivitas pengguna

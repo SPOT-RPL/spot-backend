@@ -19,6 +19,7 @@ export async function getProject(projectId: number) {
 							},
 						},
 					},
+					matakuliah: true,
 				},
 			},
 		},
@@ -96,6 +97,25 @@ export async function getProjectGroupDetail(groupId: number) {
 							},
 						},
 					},
+				},
+			},
+		},
+	});
+}
+
+export async function getProjectWithGroup(groupId: number) {
+	return await prisma.tugasBesar.findFirst({
+		where: {
+			kelompok: {
+				some: {
+					id_kelompok: groupId,
+				},
+			},
+		},
+		include: {
+			kelas: {
+				include: {
+					matakuliah: true,
 				},
 			},
 		},
