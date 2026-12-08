@@ -1,26 +1,8 @@
 import express, { type Request, type Response } from "express";
-<<<<<<< HEAD
 import { protect } from "../middleware/protect";
 import { requireRole } from "../middleware/requireRole";
 import { getAllCourse } from "../services/course";
 import { createActivity } from "../services/activity";
-import {
-	getStudentProjects,
-	getStudentsActivities,
-	getTakenCourses,
-	takeCourse,
-} from "../services/student";
-=======
-import {
-	getStudentProjects,
-	getStudentsActivities,
-	getTakenCourses,
-	takeCourse,
-} from "../services/student";
-import { protect } from "../middleware/protect";
-import { requireRole } from "../middleware/requireRole";
-import { getAllCourse } from "../services/course";
->>>>>>> 336b607 (feat: Added activity logging)
 import {
 	getStudentClassSchedule,
 	getStudentExamSchedule,
@@ -28,12 +10,11 @@ import {
 } from "../services/schedule";
 import { joinProjectGroup, setStudentProjectGroup } from "../services/projects";
 import {
-	getStudentClassSchedule,
-	getStudentExamSchedule,
-	getStudentPresentationSchedule,
-} from "../services/schedule";
-import { joinProjectGroup } from "../services/projects";
-import { createActivity } from "../services/activity";
+	getStudentProjects,
+	getStudentsActivities,
+	getTakenCourses,
+	takeCourse,
+} from "../services/student";
 
 const router = express.Router();
 router.use(protect, requireRole("student"));
@@ -88,16 +69,30 @@ router.get("/projects", async (req: Request, res: Response) => {
 	}
 });
 
-router.post("/group/:groupId", async (req: Request, res: Response) => {
+router.put("/group/:groupId", async (req: Request, res: Response) => {
+	const groupId = Number(req.params.groupId);
+
+	if (!Number.isSafeInteger(groupId) || groupId <= 0) {
+		return res.status(400).json({ message: "Invalid group ID" });
+	}
+
 	try {
-		await joinProjectGroup(req.student!.npm, Number(req.params.groupId));
-		await createActivity({
-			userUUID: req.UUID!,
-			type: "Updated profile",
-			detail: "Updated course taken",
-		});
-		return res.sendStatus(201);
-	} catch {
+		const membership = await setStudentProjectGroup(req.student!.npm, groupId);
+
+		if (!membership) {
+			return res.status(404).json({ message: "Group not found" });
+		}
+
+		return res.status(200).json(membership);
+	} catch (error) {
+		if (
+			error instanceof Error &&
+			(error.message === "Group is full" ||
+				error.message === "Registration is closed")
+		) {
+			return res.status(409).json({ message: error.message });
+		}
+
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
@@ -128,8 +123,6 @@ router.put("/group/:groupId", async (req: Request, res: Response) => {
 
 		return res.status(500).json({ message: "Internal server error" });
 	}
-<<<<<<< HEAD
-=======
 });
 
 router.post("/group/:groupId", async (req: Request, res: Response) => {
@@ -144,7 +137,6 @@ router.post("/group/:groupId", async (req: Request, res: Response) => {
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}
->>>>>>> 336b607 (feat: Added activity logging)
 });
 
 router.post("/course-taken", async (req: Request, res: Response) => {

@@ -308,6 +308,100 @@ export async function updateProject(input: ProjectUpdateInput) {
 	});
 }
 
+export async function setStudentProjectGroup(npm: string, groupId: number) {
+    return prisma.$transaction(async tx => {
+        const tujuan = await tx.kelompok.findFirst({
+            where: {
+                id_kelompok: groupId,
+                tugasBesar: {
+                    kelas: {
+                        pengambilanMatakuliah: { some: { npm_mahasiswa: npm } }
+                    }
+                }
+            },
+            include: {
+                tugasBesar: true,
+                _count: { select: { anggotaKelompok: true } }
+            }
+        });
+
+        if (!tujuan) return null;
+
+        const keanggotaan = {
+            npm_mahasiswa: npm,
+            id_kelompok: groupId
+        };
+
+        const kelompokSaatIni = await tx.kelompok.findMany({
+            where: {
+                id_tubes: tujuan.id_tubes,
+                anggotaKelompok: { some: { npm_mahasiswa: npm } }
+            },
+            select: {
+                id_kelompok: true,
+                _count: { select: { anggotaKelompok: true } }
+            }
+        });
+
+        const sudahDiTujuan = kelompokSaatIni.some(k => k.id_kelompok === groupId);
+        const kelompokLama = kelompokSaatIni.filter(k => k.id_kelompok !== groupId);
+
+        if (sudahDiTujuan && kelompokLama.length === 0) return keanggotaan;
+
+        const tugas = tujuan.tugasBesar;
+        const sekarang = new Date();
+        const kapasitas = tugas.maksimal_kel;
+        const jumlahTujuan = tujuan._count.anggotaKelompok;
+
+        if (
+            tugas.statusPendaftaran !== "Pendaftaran" ||
+            sekarang < tugas.pendaftaran_mulai ||
+            sekarang > tugas.pendaftaran_akhir
+        ) {
+            throw new Error("Registration is closed");
+        }
+
+        if (!sudahDiTujuan && jumlahTujuan >= kapasitas) {
+            throw new Error("Group is full");
+        }
+
+        if (kelompokLama.length > 0) {
+            await tx.anggotaKelompok.deleteMany({
+                where: {
+                    npm_mahasiswa: npm,
+                    id_kelompok: { in: kelompokLama.map(k => k.id_kelompok) }
+                }
+            });
+        }
+
+        if (!sudahDiTujuan) {
+            await tx.anggotaKelompok.create({ data: keanggotaan });
+        }
+
+        const jumlahSetelahPindah = [
+            ...kelompokLama.map(k => ({
+                id: k.id_kelompok,
+                jumlah: k._count.anggotaKelompok - 1
+            })),
+            { id: groupId, jumlah: jumlahTujuan + (sudahDiTujuan ? 0 : 1) }
+        ];
+
+        for (const status of ["Penuh", "Terbuka"] as const) {
+            const ids = jumlahSetelahPindah
+                .filter(k => (k.jumlah >= kapasitas ? "Penuh" : "Terbuka") === status)
+                .map(k => k.id);
+
+            if (ids.length > 0) {
+                await tx.kelompok.updateMany({
+                    where: { id_kelompok: { in: ids } },
+                    data: { statusKelompok: status }
+                });
+            }
+        }
+
+        return keanggotaan;
+    }, { isolationLevel: "Serializable" });
+}
 export async function updateProjectStatus(
 	projectId: number,
 	status: statusTugasBesar,
