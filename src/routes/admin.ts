@@ -24,10 +24,10 @@ import {
 	getAllCourse,
 	updateCourse,
 } from "../services/course";
-import { createActivity } from "../services/activity";
 import { getPresentationSchedule } from "../services/schedule";
 import { getAllUserActivity } from "../services/user";
 import { Hari } from "../../generated/prisma/enums";
+import { createActivity } from "../services/activity";
 
 const router = express.Router();
 

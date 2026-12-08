@@ -1,4 +1,5 @@
 import express, { type Request, type Response } from "express";
+<<<<<<< HEAD
 import { protect } from "../middleware/protect";
 import { requireRole } from "../middleware/requireRole";
 import { getAllCourse } from "../services/course";
@@ -9,12 +10,30 @@ import {
 	getTakenCourses,
 	takeCourse,
 } from "../services/student";
+=======
+import {
+	getStudentProjects,
+	getStudentsActivities,
+	getTakenCourses,
+	takeCourse,
+} from "../services/student";
+import { protect } from "../middleware/protect";
+import { requireRole } from "../middleware/requireRole";
+import { getAllCourse } from "../services/course";
+>>>>>>> 336b607 (feat: Added activity logging)
 import {
 	getStudentClassSchedule,
 	getStudentExamSchedule,
 	getStudentPresentationSchedule,
 } from "../services/schedule";
 import { joinProjectGroup, setStudentProjectGroup } from "../services/projects";
+import {
+	getStudentClassSchedule,
+	getStudentExamSchedule,
+	getStudentPresentationSchedule,
+} from "../services/schedule";
+import { joinProjectGroup } from "../services/projects";
+import { createActivity } from "../services/activity";
 
 const router = express.Router();
 router.use(protect, requireRole("student"));
@@ -109,6 +128,23 @@ router.put("/group/:groupId", async (req: Request, res: Response) => {
 
 		return res.status(500).json({ message: "Internal server error" });
 	}
+<<<<<<< HEAD
+=======
+});
+
+router.post("/group/:groupId", async (req: Request, res: Response) => {
+	try {
+		await joinProjectGroup(req.student!.npm, Number(req.params.groupId));
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Updated profile",
+			detail: "Updated course taken",
+		});
+		return res.sendStatus(201);
+	} catch {
+		return res.status(500).json({ message: "Internal server error" });
+	}
+>>>>>>> 336b607 (feat: Added activity logging)
 });
 
 router.post("/course-taken", async (req: Request, res: Response) => {
