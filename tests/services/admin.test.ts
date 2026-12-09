@@ -1,43 +1,15 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { StatusPengguna } from "../../generated/prisma/enums.ts";
+import { prismaMock } from "../context.ts";
+const { updateStudent } = await import("../../src/services/student.ts");
 
 // ==========================================
 // Mocks
 // ==========================================
 
-const prismaMock = {
-	pengambilanMatakuliah: {
-		deleteMany: mock(),
-	},
-	student: {
-		update: mock(),
-	},
-	pengguna: {
-		create: mock(),
-	},
-};
-
-const bcryptMock = {
-	hash: mock(),
-};
-
-mock.module("../../src/lib/prisma.ts", () => ({
-	default: prismaMock,
-}));
-
-mock.module("bcrypt", () => ({
-	default: bcryptMock,
-}));
-
-const {
-	editStudent,
-} = await import("../../src/services/admin.ts");
-
 beforeEach(() => {
 	prismaMock.pengambilanMatakuliah.deleteMany.mockReset();
 	prismaMock.student.update.mockReset();
-	prismaMock.pengguna.create.mockReset();
-	bcryptMock.hash.mockReset();
 });
 
 describe("editStudent()", () => {
@@ -69,7 +41,7 @@ describe("editStudent()", () => {
 			updatedStudent,
 		);
 
-		const result = await editStudent(
+		const result = await updateStudent(
 			namaLengkap,
 			npmBaru,
 			npmLama,
@@ -120,7 +92,7 @@ describe("editStudent()", () => {
 			npm: npmBaru,
 		});
 
-		const result = await editStudent(
+		const result = await updateStudent(
 			namaLengkap,
 			npmBaru,
 			npmLama,
@@ -150,7 +122,7 @@ describe("editStudent()", () => {
 		);
 
 		expect(
-			editStudent(
+			updateStudent(
 				namaLengkap,
 				npmBaru,
 				npmLama,

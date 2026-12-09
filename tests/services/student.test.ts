@@ -1,41 +1,19 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { Role, StatusPengguna } from "../../generated/prisma/client";
+import { prismaMock } from "../context";
 
-const prismaMock = {
-	pengguna: {
-		create: mock()
-	},
-	student: {
-		findUnique: mock(),
-		findFirst: mock(),
-		create: mock(),
-	},
-	tugasBesar: {
-		findFirst: mock(),
-	},
-};
-
-const createUserMock = mock();
-
-mock.module("../../src/lib/prisma", () => ({
-	default: prismaMock
-}));
-
-mock.module("../../src/services/user", () => ({
-	createUser: createUserMock
-}))
 
 const { getStudent,
 	isStudentEnrolled,
 	createStudent
-} = await import("../../src/services/student");
+} = await import("../../src/services/student.ts");
 
 beforeEach(() => {
 	prismaMock.student.findUnique.mockReset();
 	prismaMock.student.findFirst.mockReset();
 	prismaMock.student.create.mockReset();
 	prismaMock.tugasBesar.findFirst.mockReset();
-	createUserMock.mockReset();
+	prismaMock.pengguna.create.mockReset();
 });
 
 describe("getStudent()", () => {
@@ -129,7 +107,6 @@ describe("createStudent()", () => {
 			UUID: user.UUID
 		}
 
-		createUserMock.mockResolvedValue(user);
 		prismaMock.pengguna.create.mockResolvedValue(user);
 		prismaMock.student.create.mockResolvedValue(student);
 
@@ -140,31 +117,19 @@ describe("createStudent()", () => {
 		});
 
 		// Ensure user creation
-		expect(createUserMock).toHaveBeenCalledOnce()
+		 expect(prismaMock.pengguna.create).toHaveBeenCalledTimes(1);
+        expect(prismaMock.pengguna.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({
+                email: user.email,
+                nama_lengkap: user.nama_lengkap,
+                role: user.role,
+            }),
+        });
 
-		const [data, generatedPassword, role] = createUserMock.mock.calls[0]!;
-
-		expect(data).toEqual({
-			email: "johnsmith@example.com",
-			nama_lengkap: "John Smith",
-		});
-
-		expect(generatedPassword).toMatch(/^6182401001.{4}$/);
-		expect(role).toBe("Student");
-
-		// Ensure student creation
-		expect(prismaMock.student.create).toHaveBeenCalledWith({
-			data: {
-				npm: "6182401001",
-				UUID: "b106bf27-0dd7-4005-96b5-29937fa78fe6",
-			},
-		});
-
-		// Verify result
-		expect(result).toEqual({
-			...student,
-			...user,
-			password: generatedPassword,
-		});
-	})
-})
+        expect(result.password).toMatch(/^6182401001.{4}$/);
+        expect(prismaMock.student.create).toHaveBeenCalledWith({
+            data: { npm: student.npm, UUID: user.UUID },
+        });
+        expect(result).toEqual({ ...student, ...user, password: result.password });
+    });
+});

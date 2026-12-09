@@ -357,3 +357,74 @@ export async function getStudentPresentationSchedule(npm: string) {
         }
 	});
 }
+
+type CreateExamScheduleInput = {
+    kode_mk : string;
+    id_ruangan : number;
+    tanggal : Date;
+    jam_mulai : string;
+    jam_selesai : string,
+    nidnDosenPengawas : string
+}
+
+async function saveExamSchedule(input: CreateExamScheduleInput, examId?: number) {
+	return prisma.$transaction(async (tx) => {
+		if (examId !== undefined) {
+			const existing = await tx.jadwalUjian.findUnique({
+				where: { id_jadwalUjian: examId },
+				select: { id_jadwalUjian: true },
+			});
+
+			if (!existing) return { status: "not_found" } as const;
+		}
+
+		const conflict = await tx.jadwalUjian.findFirst({
+			where: {
+				...(examId === undefined ? {} : { id_jadwalUjian: { not: examId } }),
+				tanggal: input.tanggal,
+				jam_mulai: { lt: input.jam_selesai },
+				jam_selesai: { gt: input.jam_mulai },
+				OR: [
+					{ id_ruangan: input.id_ruangan },
+					{ nidnDosenPengawas: input.nidnDosenPengawas },
+				],
+			},
+			select: { id_jadwalUjian: true },
+		});
+
+		if (conflict) return { status: "conflict" } as const;
+
+		const data = examId === undefined
+			? await tx.jadwalUjian.create({ data: input })
+			: await tx.jadwalUjian.update({
+					where: { id_jadwalUjian: examId },
+					data: input,
+				});
+
+		return { status: "saved", data } as const;
+	}, { isolationLevel: "Serializable" });
+}
+
+export function createExamSchedule(input: CreateExamScheduleInput) {
+	return saveExamSchedule(input);
+}
+
+export function updateExamSchedule(examId: number, input: CreateExamScheduleInput) {
+	return saveExamSchedule(input, examId);
+}
+
+export async function getAllExamSchedule(){
+    return prisma.jadwalUjian.findMany({
+        include : {
+            matakuliah : true,
+            ruangan : true,
+        }
+    })
+}
+
+export async function getExamSchedule(examId: number) {
+	return prisma.jadwalUjian.findUnique({
+		where: { id_jadwalUjian: examId },
+		include: { matakuliah: true, ruangan: true },
+	});
+}

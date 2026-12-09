@@ -24,7 +24,7 @@ import {
 	getAllCourse,
 	updateCourse,
 } from "../services/course";
-import { getPresentationSchedule } from "../services/schedule";
+import { createExamSchedule, getAllExamSchedule, getExamSchedule, getPresentationSchedule, updateExamSchedule } from "../services/schedule";
 import { getAllUserActivity } from "../services/user";
 import { Hari } from "../../generated/prisma/enums";
 import { createActivity } from "../services/activity";
@@ -457,6 +457,125 @@ router.post(
 	protect,
 	requireRole("admin"),
 	createFileUploadEndpoint(createCourse, "Created Course", "Imported courses"),
+);
+
+router.get("/exam-schedule", async (_req: Request, res: Response) => {
+	return res.status(200).json(await getAllExamSchedule());
+});
+
+router.get("/exam-schedule/:examId", async (req: Request, res: Response) => {
+	const examId = Number(req.params.examId);
+	const data = await getExamSchedule(examId);
+
+	if (!data) return res.status(404).json({ message: "Exam schedule not found" });
+
+	return res.status(200).json(data);
+});
+
+router.post("/exam-schedule", async (req: Request, res: Response) => {
+	try {
+		const { kode_mk, id_ruangan, tanggal, jam_mulai, jam_selesai, nidnDosenPengawas } =
+			req.body ?? {};
+
+		if (!kode_mk || !id_ruangan || !tanggal || !jam_mulai || !jam_selesai || !nidnDosenPengawas) {
+			return res.status(400).json({ message: "Missing required fields" });
+		}
+
+		const roomId = Number(id_ruangan);
+		const examDate = new Date(`${tanggal}T00:00:00Z`);
+		const timeFormat = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+		if (
+			!Number.isSafeInteger(roomId) || roomId <= 0 ||
+			Number.isNaN(examDate.getTime()) || examDate.toISOString().slice(0, 10) !== tanggal ||
+			!timeFormat.test(jam_mulai) || !timeFormat.test(jam_selesai) ||
+			jam_mulai >= jam_selesai
+		) {
+			return res.status(400).json({ message: "Invalid room, date, or exam time" });
+		}
+
+		const result = await createExamSchedule({ kode_mk, id_ruangan: roomId, tanggal: examDate, jam_mulai, jam_selesai, nidnDosenPengawas });
+
+		if (result.status == "conflict") {
+			return res.status(409).json({ message: "Room or supervisor already has an exam" });
+		}
+
+		if (result.status == "saved") {
+			return res.status(500).json({ message: "Exam schedule could not be created" });
+		}
+
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Created Exam Schedule",
+			detail: `Course: ${kode_mk}\nDate: ${tanggal}\nTime: ${jam_mulai}–${jam_selesai}`,
+		});
+
+	}catch {
+		return res.status(500).json({ message: "Internal server error" });	
+	}
+})
+
+router.put("/exam-schedule/:examId", async (req: Request, res: Response) => {
+	try {
+		const examId = Number(req.params.examId);
+		const { kode_mk, id_ruangan, tanggal, jam_mulai, jam_selesai, nidnDosenPengawas } =
+			req.body ?? {};
+
+		if (!kode_mk || !id_ruangan || !tanggal || !jam_mulai || !jam_selesai || !nidnDosenPengawas) {
+			return res.status(400).json({ message: "Missing required fields" });
+		}
+
+		const roomId = Number(id_ruangan);
+		const examDate = new Date(`${tanggal}T00:00:00Z`);
+		const timeFormat = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+		if (!Number.isSafeInteger(examId) || examId <= 0 ||
+			!Number.isSafeInteger(roomId) || roomId <= 0) {
+			return res.status(400).json({ message: "Invalid exam or room ID" });
+		}
+
+		if (Number.isNaN(examDate.getTime()) || examDate.toISOString().slice(0, 10) !== tanggal) {
+			return res.status(400).json({ message: "Invalid exam date" });
+		}
+
+		if (!timeFormat.test(jam_mulai) || !timeFormat.test(jam_selesai) || jam_mulai >= jam_selesai) {
+			return res.status(400).json({ message: "Invalid exam time" });
+		}
+
+		const result = await updateExamSchedule(examId, {
+			kode_mk,
+			id_ruangan: roomId,
+			tanggal: examDate,
+			jam_mulai,
+			jam_selesai,
+			nidnDosenPengawas,
+		});
+
+		if (result.status === "not_found") {
+			return res.status(404).json({ message: "Exam schedule not found" });
+		}
+
+		if (result.status === "conflict") {
+			return res.status(409).json({ message: "Room or supervisor already has an exam" });
+		}
+
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Updated Exam Schedule",
+			detail: `Updated exam schedule:\n- Course: ${kode_mk}\n- Date: ${tanggal}\n- Time: ${jam_mulai}–${jam_selesai}\n- Room ID: ${roomId}\n- Supervisor: ${nidnDosenPengawas}`,
+		});
+
+		return res.status(200).json(result.data);
+	} catch {
+		return res.status(500).json({ message: "Internal server error" });
+	}
+});
+
+
+router.post(
+	"/exam-schedule/import-file",
+	upload.single("file"),
+	createFileUploadEndpoint(createExamSchedule, "Created Exam Schedule", "Imported exam schedules"),
 );
 
 //halaman aktivitas pengguna

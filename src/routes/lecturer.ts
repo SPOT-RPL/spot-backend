@@ -111,4 +111,6 @@ router.get(
 	},
 );
 
+//manajemen jadwal kuliah
+
 export default router;
