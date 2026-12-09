@@ -8,6 +8,7 @@ import {
 	setProjectGroupMembers,
 	updateProjectStatus,
 	getProjectWithGroup,
+	getProjectStudents,
 } from "../services/projects.ts";
 import { protect } from "../middleware/protect.ts";
 import { requireProjectAccess } from "../middleware/requireProjectAccess.ts";
@@ -43,6 +44,25 @@ router.get(
 		try {
 			res.status(200).json(await getProject(projectId));
 		} catch {
+			return res.status(500).json({ message: "Internal server error" });
+		}
+	},
+);
+
+router.get(
+	"/:projectId/students",
+	requireProjectAccess,
+	async (req: Request, res: Response) => {
+		const projectId = Number(req.params.projectId);
+
+		if (!Number.isInteger(projectId) || projectId < 0) {
+			return res.status(400).json({ message: "Invalid project id" });
+		}
+
+		try {
+			res.status(200).json(await getProjectStudents(projectId));
+		} catch (error) {
+			console.error(error);
 			return res.status(500).json({ message: "Internal server error" });
 		}
 	},
@@ -258,9 +278,17 @@ router.put(
 	async (req: Request, res: Response) => {
 		try {
 			const projectId = Number(req.params.projectId);
-			const { start, end, groupAmount, maxGroupSize, groupStatus } = req.body;
+			const {
+				description,
+				start,
+				end,
+				groupAmount,
+				maxGroupSize,
+				groupStatus,
+			} = req.body;
 
 			if (
+				!description ||
 				!start ||
 				!end ||
 				!groupAmount ||
@@ -276,6 +304,7 @@ router.put(
 
 			const data = await updateProject({
 				projectId: projectId,
+				description,
 				start,
 				end,
 				groupAmount: Number(groupAmount),
