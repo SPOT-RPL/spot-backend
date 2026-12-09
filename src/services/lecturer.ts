@@ -198,33 +198,35 @@ export async function updateLecturer(
 }
 
 export async function getLecturerProjects(nidn: string) {
-	return await prisma.lecturer.findMany({
+	let data = await prisma.tugasBesar.findMany({
 		where: {
-			nidn: nidn,
+			kelas: {
+				nidn,
+			},
 		},
 		include: {
 			kelas: {
 				include: {
-					tubes: {
-						select: {
-							statusPendaftaran: true,
-							deskripsi: true,
-						},
-					},
-					matakuliah: {
-						select: {
-							nama_mk: true,
-						},
-					},
-				},
-			},
-			pengguna: {
-				select: {
-					nama_lengkap: true,
+					matakuliah: true,
 				},
 			},
 		},
 	});
+
+	return await Promise.all(
+		data.map(async (d) => {
+			const students = await prisma.pengambilanMatakuliah.findMany({
+				where: {
+					id_kelas: d.id_kelas,
+				},
+			});
+
+			return {
+				...d,
+				jumlah_mahasiswa: students.length,
+			};
+		}),
+	);
 }
 
 export async function getLecturerClasses(nidn: string) {
