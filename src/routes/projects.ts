@@ -7,6 +7,8 @@ import {
 	getProjectGroupDetail,
 	setProjectGroupMembers,
 	updateProjectStatus,
+	getProjectWithGroup,
+	getProjectStudents,
 } from "../services/projects.ts";
 import { protect } from "../middleware/protect.ts";
 import { requireProjectAccess } from "../middleware/requireProjectAccess.ts";
@@ -15,9 +17,13 @@ import {
 	checkScheduleConflict,
 	saveGroupSchedule,
 } from "../services/schedule.ts";
-import { statusTugasBesar } from "../../generated/prisma/enums.ts";
+import { createActivity } from "../services/activity.ts";
+import { getStudent } from "../services/student.ts";
+import { getUser } from "../services/user.ts";
 
 const router = express.Router();
+
+router.use(protect);
 
 function isProjectIdValid(projectId: number) {
 	return Number.isInteger(projectId) && projectId >= 0;
@@ -25,7 +31,6 @@ function isProjectIdValid(projectId: number) {
 
 router.get(
 	"/:projectId",
-	protect,
 	requireProjectAccess,
 	async (req: Request, res: Response) => {
 		const projectId = Number(req.params.projectId);
@@ -45,8 +50,26 @@ router.get(
 );
 
 router.get(
+	"/:projectId/students",
+	requireProjectAccess,
+	async (req: Request, res: Response) => {
+		const projectId = Number(req.params.projectId);
+
+		if (!Number.isInteger(projectId) || projectId < 0) {
+			return res.status(400).json({ message: "Invalid project id" });
+		}
+
+		try {
+			res.status(200).json(await getProjectStudents(projectId));
+		} catch (error) {
+			console.error(error);
+			return res.status(500).json({ message: "Internal server error" });
+		}
+	},
+);
+
+router.get(
 	"/:projectId/groups",
-	protect,
 	requireProjectAccess,
 	async (req: Request, res: Response) => {
 		const projectId = Number(req.params.projectId);
@@ -79,7 +102,6 @@ router.get("/groups/:groupId", protect, async (req: Request, res: Response) => {
 
 router.get(
 	"/groups/:groupId/schedule",
-	protect,
 	requireRole("lecturer"),
 	async (req: Request, res: Response) => {
 		try {
@@ -115,24 +137,37 @@ router.get(
 
 router.put(
 	"/groups/:groupId",
-	protect,
 	requireRole("lecturer"),
 	async (req: Request, res: Response) => {
 		try {
+			const groupId = Number(req.params.groupId);
 			const { npm } = req.body;
 
 			if (!Array.isArray(npm)) {
 				return res.status(400).json({ message: "Invalid members" });
 			}
 
-			const data = await setProjectGroupMembers(
-				Number(req.params.groupId),
-				npm,
-			);
+			const data = await setProjectGroupMembers(groupId, npm);
 
 			if (!data) {
 				return res.status(404).json({ message: "Group not found" });
 			}
+
+			const project = await getProject(data.id_tubes);
+			const projectString = `${project?.kelas.matakuliah.nama_mk} ${project?.kelas.nama_kelas}`;
+
+			Promise.all(npm.map((npm) => getStudent(npm))).then((students) => {
+				Promise.all(
+					students.map((student) => getUser({ UUID: student!.UUID })),
+				).then((students) => {
+					const studentsAsString = students.join(", ");
+					createActivity({
+						userUUID: req.UUID!,
+						type: "Added Group Member",
+						detail: `Added ${studentsAsString} to ${groupId} at ${projectString}`,
+					});
+				});
+			});
 
 			return res.status(200).json(data);
 		} catch (error) {
@@ -147,7 +182,6 @@ router.put(
 
 router.post(
 	"/",
-	protect,
 	requireRole("lecturer"),
 	async (req: Request, res: Response) => {
 		try {
@@ -189,6 +223,15 @@ router.post(
 				return res.status(404).json({ message: "Class not found" });
 			}
 
+			const project = await getProject(data.id_tubes);
+			const projectString = `${project?.kelas.matakuliah.nama_mk} ${project?.kelas.nama_kelas}`;
+
+			createActivity({
+				userUUID: req.UUID!,
+				type: "Created Project",
+				detail: `Created project for ${projectString}`,
+			});
+
 			return res.status(201).json(data);
 		} catch {
 			return res.status(500).json({ message: "Internal server error" });
@@ -198,7 +241,6 @@ router.post(
 
 router.post(
 	"/:projectId/status",
-	protect,
 	requireProjectAccess,
 	async (req: Request, res: Response) => {
 		const projectId = Number(req.params.projectId);
@@ -211,7 +253,18 @@ router.post(
 		}
 
 		try {
-			res.status(200).json(await updateProjectStatus(projectId, newStatus));
+			const data = await updateProjectStatus(projectId, newStatus);
+
+			const project = await getProject(projectId);
+			const projectString = `${project?.kelas.matakuliah.nama_mk} ${project?.kelas.nama_kelas}`;
+
+			createActivity({
+				userUUID: req.UUID!,
+				type: "Updated Project Details",
+				detail: `Updated project status for ${projectString} to ${newStatus}`,
+			});
+
+			return res.status(200).json(data);
 		} catch {
 			return res.status(500).json({ message: "Internal server error" });
 		}
@@ -221,13 +274,21 @@ router.post(
 //kelola kelompok tugas besar - pengaturan pendaftaran
 router.put(
 	"/:projectId",
-	protect,
 	requireRole("lecturer"),
 	async (req: Request, res: Response) => {
 		try {
-			const { start, end, groupAmount, maxGroupSize, groupStatus } = req.body;
+			const projectId = Number(req.params.projectId);
+			const {
+				description,
+				start,
+				end,
+				groupAmount,
+				maxGroupSize,
+				groupStatus,
+			} = req.body;
 
 			if (
+				!description ||
 				!start ||
 				!end ||
 				!groupAmount ||
@@ -242,7 +303,8 @@ router.put(
 			}
 
 			const data = await updateProject({
-				projectId: Number(req.params.projectId),
+				projectId: projectId,
+				description,
 				start,
 				end,
 				groupAmount: Number(groupAmount),
@@ -253,6 +315,15 @@ router.put(
 			if (!data) {
 				return res.status(404).json({ message: "Tugas besar not found" });
 			}
+
+			const project = await getProject(projectId);
+			const projectString = `${project?.kelas.matakuliah.nama_mk} ${project?.kelas.nama_kelas}`;
+
+			createActivity({
+				userUUID: req.UUID!,
+				type: "Updated Project Details",
+				detail: `Updated project details for ${projectString}`,
+			});
 
 			return res.status(200).json(data);
 		} catch (error) {
@@ -271,10 +342,10 @@ router.put(
 
 router.post(
 	"/groups/:groupId/schedule",
-	protect,
 	requireRole("lecturer"),
 	async (req: Request, res: Response) => {
 		try {
+			const groupId = Number(req.params.groupId!);
 			const { date, startTime, endTime, roomId } = req.body;
 
 			if (!date || !startTime || !endTime || !roomId || startTime >= endTime) {
@@ -283,7 +354,7 @@ router.post(
 
 			const data = await saveGroupSchedule(
 				req.lecturer!.nidn,
-				Number(req.params.groupId),
+				groupId,
 				date,
 				startTime,
 				endTime,
@@ -299,6 +370,15 @@ router.post(
 					.status(409)
 					.json({ message: "Schedule conflict", konflik: data.konflik });
 			}
+
+			const project = await getProjectWithGroup(groupId);
+			const projectString = `${project?.kelas.matakuliah.nama_mk} ${project?.kelas.nama_kelas}`;
+
+			createActivity({
+				userUUID: req.UUID!,
+				type: "Scheduled Presentation",
+				detail: `Scheduled presentation for group ${groupId} for project ${projectString}`,
+			});
 
 			return res.status(200).json(data);
 		} catch {

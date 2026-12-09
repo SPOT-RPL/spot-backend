@@ -1,20 +1,31 @@
-import type { AktivitasCreateInput } from "../../generated/prisma/models";
-import prisma from "../lib/prisma"
+import prisma from "../lib/prisma";
 
-export const createActivity = async (data: AktivitasCreateInput) => {
-	return await prisma.aktivitas.create({ data });
-}
+export type CreateActivityInput = {
+	userUUID: string;
+	type: string;
+	detail: string;
+};
+
+export const createActivity = async (data: CreateActivityInput) => {
+	return await prisma.aktivitas.create({
+		data: {
+			userId: data.userUUID,
+			jenis_aktivitas: data.type,
+			detail: data.detail,
+		},
+	});
+};
 
 export async function getStudentsActivities(npm: string) {
 	return await prisma.aktivitas.findMany({
 		where: {
-			pengguna:{
+			pengguna: {
 				is: {
 					mahasiswa: {
 						is: { npm },
 					},
 				},
-			}
+			},
 		},
 		select: {
 			id_aktivitas: true,
@@ -25,5 +36,5 @@ export async function getStudentsActivities(npm: string) {
 		orderBy: {
 			waktu: "desc",
 		},
-	})
+	});
 }
