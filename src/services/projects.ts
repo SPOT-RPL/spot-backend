@@ -231,7 +231,7 @@ export type ProjectUpdateInput = {
 	end: string;
 	groupAmount: number;
 	maxGroupSize: number;
-	groupStatus: boolean;
+	status: statusTugasBesar;
 };
 
 export async function updateProject(input: ProjectUpdateInput) {
@@ -304,7 +304,7 @@ export async function updateProject(input: ProjectUpdateInput) {
 				pendaftaran_akhir: new Date(input.end),
 				jumlah_kel: input.groupAmount,
 				maksimal_kel: input.maxGroupSize,
-				pendaftaran_dibuka: input.groupStatus,
+				statusPendaftaran: input.status,
 			},
 		});
 	});

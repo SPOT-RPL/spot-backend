@@ -22,6 +22,7 @@ import {
 import { createActivity } from "../services/activity.ts";
 import { getStudent } from "../services/student.ts";
 import { getUser } from "../services/user.ts";
+import { statusTugasBesar } from "../../generated/prisma/enums.ts";
 
 const router = express.Router();
 
@@ -102,6 +103,7 @@ router.get("/groups/:groupId", protect, async (req: Request, res: Response) => {
 	}
 });
 
+// Add a student to a group
 router.put(
 	"/group/:groupId",
 	protect,
@@ -321,16 +323,14 @@ router.put(
 	"/:projectId",
 	requireRole("lecturer"),
 	async (req: Request, res: Response) => {
+		if (!req.body || Object.keys(req.body).length === 0) {
+			return res.status(400).json({ message: "Empty body" });
+		}
+
 		try {
 			const projectId = Number(req.params.projectId);
-			const {
-				description,
-				start,
-				end,
-				groupAmount,
-				maxGroupSize,
-				groupStatus,
-			} = req.body;
+			const { description, start, end, groupAmount, maxGroupSize, status } =
+				req.body;
 
 			if (
 				!description ||
@@ -338,9 +338,17 @@ router.put(
 				!end ||
 				!groupAmount ||
 				!groupAmount ||
-				typeof groupStatus !== "boolean"
+				!status
 			) {
-				return res.status(400).json({ message: "Missing fields" });
+				return res.status(400).json({ message: "Missing required fields" });
+			}
+
+			if (!Object.values(statusTugasBesar).includes(status)) {
+				return res
+					.status(400)
+					.json({
+						message: `"${status}" is not a valid value for the field "status"`,
+					});
 			}
 
 			if (new Date(start) > new Date(end)) {
@@ -354,7 +362,7 @@ router.put(
 				end,
 				groupAmount: Number(groupAmount),
 				maxGroupSize: Number(maxGroupSize),
-				groupStatus,
+				status,
 			});
 
 			if (!data) {
