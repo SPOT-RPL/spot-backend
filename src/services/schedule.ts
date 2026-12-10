@@ -253,19 +253,7 @@ export async function getGroupSchedule(groupId: number) {
 							include: {
 								kelas: {
 									include: {
-										jadwalKuliah: {
-											include: {
-												kelas: {
-													select: {
-														matakuliah: {
-															select: {
-																nama_mk: true,
-															},
-														},
-													},
-												},
-											},
-										},
+										jadwalKuliah: true,
 										matakuliah: {
 											include: {
 												jadwalUjian: true,
@@ -280,6 +268,15 @@ export async function getGroupSchedule(groupId: number) {
 								kelompok: {
 									include: {
 										jadwalPresentasi: true,
+										tugasBesar: {
+											include: {
+												kelas: {
+													include: {
+														matakuliah: true,
+													},
+												},
+											},
+										},
 									},
 								},
 							},
@@ -290,15 +287,21 @@ export async function getGroupSchedule(groupId: number) {
 		})
 	).map((d) => ({
 		name: d.mahasiswa.pengguna.nama_lengkap,
-		courseSchedules: d.mahasiswa.pengambilanMatakuliah.map(
-			(m) => m.kelas.jadwalKuliah,
-		),
-		examSchedules: d.mahasiswa.pengambilanMatakuliah.map(
-			(m) => m.kelas.matakuliah.jadwalUjian,
-		),
-		presentationSchedules: d.mahasiswa.anggotaKelompok.map(
-			(k) => k.kelompok.jadwalPresentasi,
-		),
+		courseSchedules: d.mahasiswa.pengambilanMatakuliah.map((m) => ({
+			kelas: m.kelas,
+			mataKuliah: m.kelas.matakuliah,
+			jadwalKuliah: m.kelas.jadwalKuliah.map,
+		})),
+		examSchedules: d.mahasiswa.pengambilanMatakuliah.map((m) => ({
+			kelas: m.kelas,
+			mataKuliah: m.kelas.matakuliah,
+			jadwalUjian: m.kelas.matakuliah.jadwalUjian,
+		})),
+		presentationSchedules: d.mahasiswa.anggotaKelompok.map((k) => ({
+			kelas: k.kelompok.tugasBesar.kelas,
+			mataKuliah: k.kelompok.tugasBesar.kelas.matakuliah,
+			jadwalPresentasi: k.kelompok.jadwalPresentasi,
+		})),
 	}));
 }
 
