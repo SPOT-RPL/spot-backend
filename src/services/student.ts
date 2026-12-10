@@ -1,22 +1,12 @@
 import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
 import { createUser } from "./user.ts";
-import type { StatusPengguna, Student } from "../../generated/prisma/client.ts";
+import type {
+	Prisma,
+	StatusPengguna,
+	Student,
+} from "../../generated/prisma/client.ts";
 import type { StudentWhereInput } from "../../generated/prisma/models.ts";
-
-export async function getStudentPresentationSchedule(npm: string) {
-	return await prisma.jadwalPresentasi.findMany({
-		where: {
-			kelompok: {
-				anggotaKelompok: {
-					some: {
-						npm_mahasiswa: npm,
-					},
-				},
-			},
-		},
-	});
-}
 
 export async function getTakenCourses(npm: string) {
 	return await prisma.matakuliah.findMany({

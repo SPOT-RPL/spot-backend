@@ -253,7 +253,19 @@ export async function getGroupSchedule(groupId: number) {
 							include: {
 								kelas: {
 									include: {
-										jadwalKuliah: true,
+										jadwalKuliah: {
+											include: {
+												kelas: {
+													select: {
+														matakuliah: {
+															select: {
+																nama_mk: true,
+															},
+														},
+													},
+												},
+											},
+										},
 										matakuliah: {
 											include: {
 												jadwalUjian: true,
@@ -289,6 +301,8 @@ export async function getGroupSchedule(groupId: number) {
 		),
 	}));
 }
+
+console.log(await getGroupSchedule(10));
 
 export async function getLecturerExamSchedule(nidn: string) {
 	return await prisma.jadwalUjian.findMany({
@@ -393,6 +407,7 @@ export async function getStudentPresentationSchedule(npm: string) {
 			jam_selesai: true,
 			kelompok: {
 				select: {
+					id_tubes: true,
 					tugasBesar: {
 						select: {
 							pendaftaran_akhir: true,
