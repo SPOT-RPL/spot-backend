@@ -13,10 +13,7 @@ import {
 import { protect } from "../middleware/protect.ts";
 import { requireProjectAccess } from "../middleware/requireProjectAccess.ts";
 import { requireRole } from "../middleware/requireRole.ts";
-import {
-	checkScheduleConflict,
-	saveGroupSchedule,
-} from "../services/schedule.ts";
+import { getGroupSchedule, saveGroupSchedule } from "../services/schedule.ts";
 import { createActivity } from "../services/activity.ts";
 import { getStudent } from "../services/student.ts";
 import { getUser } from "../services/user.ts";
@@ -105,31 +102,15 @@ router.get(
 	requireRole("lecturer"),
 	async (req: Request, res: Response) => {
 		try {
-			const { date, startTime, endTime } = req.body;
-
-			if (
-				typeof date !== "string" ||
-				typeof startTime !== "string" ||
-				typeof endTime !== "string" ||
-				startTime >= endTime
-			) {
-				return res.status(400).json({ message: "Invalid schedule data" });
-			}
-
-			const data = await checkScheduleConflict(
-				req.lecturer!.nidn,
-				Number(req.params.groupId),
-				date,
-				startTime,
-				endTime,
-			);
+			const data = await getGroupSchedule(Number(req.params.groupId));
 
 			if (!data) {
 				return res.status(404).json({ message: "Group not found" });
 			}
 
 			return res.status(200).json(data);
-		} catch {
+		} catch (error) {
+			console.log(error);
 			return res.status(500).json({ message: "Internal server error" });
 		}
 	},
