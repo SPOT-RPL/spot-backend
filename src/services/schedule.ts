@@ -323,18 +323,16 @@ export async function getGroupSchedule(groupId: number) {
 				};
 			}),
 		),
-		presentationSchedules: d.mahasiswa.anggotaKelompok.map((k) =>
-			k.kelompok.jadwalPresentasi.map((j) => {
-				const { ruangan, ...rest } = j;
-				return {
-					namaKelas: k.kelompok.tugasBesar.kelas.nama_kelas,
-					kodeMK: k.kelompok.tugasBesar.kelas.matakuliah.kode_mk,
-					namaMK: k.kelompok.tugasBesar.kelas.matakuliah.nama_mk,
-					namaRuangan: ruangan.nama_ruangan,
-					...rest,
-				};
-			}),
-		),
+		presentationSchedules: d.mahasiswa.anggotaKelompok.map((k) => {
+			const { ruangan, ...rest } = k.kelompok.jadwalPresentasi!;
+			return {
+				namaKelas: k.kelompok.tugasBesar.kelas.nama_kelas,
+				kodeMK: k.kelompok.tugasBesar.kelas.matakuliah.kode_mk,
+				namaMK: k.kelompok.tugasBesar.kelas.matakuliah.nama_mk,
+				namaRuangan: ruangan.nama_ruangan,
+				...rest,
+			};
+		}),
 	}));
 }
 
