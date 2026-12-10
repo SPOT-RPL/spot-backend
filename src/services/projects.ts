@@ -274,10 +274,13 @@ export async function updateProject(input: ProjectUpdateInput) {
 					id_kelompok: true,
 					_count: {
 						select: {
-							anggotaKelompok: true,
-							jadwalPresentasi: true,
+							anggotaKelompok : true,
 						},
-					},
+					},jadwalPresentasi : {
+						select : {
+							id_jadwal : true,
+						}
+					}
 				},
 				orderBy: {
 					id_kelompok: "desc",
@@ -297,7 +300,7 @@ export async function updateProject(input: ProjectUpdateInput) {
 	const selisih = input.groupAmount - tubes.kelompok.length;
 
 	const kosong = tubes.kelompok.filter(
-		(k) => k._count.anggotaKelompok === 0 && k._count.jadwalPresentasi === 0,
+		(k) => k._count.anggotaKelompok === 0 && k.jadwalPresentasi === null,
 	);
 
 	if (selisih < 0 && kosong.length < -selisih) {
