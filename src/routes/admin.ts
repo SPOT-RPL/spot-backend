@@ -6,6 +6,7 @@ import { requireRole } from "../middleware/requireRole";
 import { getAdminStatistics, getLatestActivity } from "../services/admin";
 import {
 	createStudent,
+	deleteStudent,
 	getAllStudent,
 	getStudent,
 	studentDetail,
@@ -13,6 +14,7 @@ import {
 } from "../services/student";
 import {
 	createLecturer,
+	deleteLecturer,
 	getAllLecturer,
 	getLecturer,
 	lecturerDetail,
@@ -105,6 +107,27 @@ router.post("/student", async (req: Request, res: Response) => {
 		return res.status(201).json(data);
 	} catch (error) {
 		return res.status(500).json({ message: "Internal server error" });
+	}
+});
+
+router.delete("/student", async (req: Request, res: Response)=>{
+	try {
+		const npm = req.query.npm as string;
+		const student = await getStudent({npm});
+		if(!student){
+			return res.status(404).json({message : "Student not found"})
+		}
+		await deleteStudent(npm, student.UUID);
+
+		await createActivity({
+			userUUID : req.UUID!,
+			type : "Delete Student Account",
+			detail : `Deleted Student Account: \n-NPM: ${npm}`
+		})
+
+		return res.status(200).json({message : "Student deleted"})
+	}catch {
+		return res.status(500).json({message : "Internal server error"})
 	}
 });
 
@@ -252,6 +275,27 @@ router.post("/lecturer", async (req: Request, res: Response) => {
 		return res.status(200).json(data);
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
+	}
+});
+
+router.delete("/lecturer", async (req: Request, res: Response)=>{
+	try {
+		const nidn = req.query.nidn as string;
+		const lecturer = await getLecturer({nidn});
+		if(!lecturer){
+			return res.status(404).json({message : "Lecturer not found"})
+		}
+		await deleteLecturer(nidn, lecturer.UUID);
+
+		await createActivity({
+			userUUID : req.UUID!,
+			type : "Delete Lecturer Account",
+			detail : `Deleted Lecturer Account: \n-NIDN: ${nidn}`
+		})
+
+		return res.status(200).json({message : "Lecturer deleted"})
+	}catch {
+		return res.status(500).json({message : "Internal server error"})
 	}
 });
 
