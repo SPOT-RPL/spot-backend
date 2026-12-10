@@ -239,40 +239,54 @@ export async function saveGroupSchedule(
 }
 
 export async function getGroupSchedule(groupId: number) {
-	return await prisma.anggotaKelompok.findMany({
-		where: {
-			id_kelompok: groupId,
-		},
-		include: {
-			mahasiswa: {
-				include: {
-					pengambilanMatakuliah: {
-						include: {
-							kelas: {
-								include: {
-									jadwalKuliah: true,
-									matakuliah: {
-										include: {
-											jadwalUjian: true,
+	return (
+		await prisma.anggotaKelompok.findMany({
+			where: {
+				id_kelompok: groupId,
+			},
+			include: {
+				mahasiswa: {
+					include: {
+						pengguna: true,
+						pengambilanMatakuliah: {
+							include: {
+								kelas: {
+									include: {
+										jadwalKuliah: true,
+										matakuliah: {
+											include: {
+												jadwalUjian: true,
+											},
 										},
 									},
 								},
 							},
 						},
-					},
-					anggotaKelompok: {
-						include: {
-							kelompok: {
-								include: {
-									jadwalPresentasi: true,
+						anggotaKelompok: {
+							include: {
+								kelompok: {
+									include: {
+										jadwalPresentasi: true,
+									},
 								},
 							},
 						},
 					},
 				},
 			},
-		},
-	});
+		})
+	).map((d) => ({
+		name: d.mahasiswa.pengguna.nama_lengkap,
+		courseSchedules: d.mahasiswa.pengambilanMatakuliah.map(
+			(m) => m.kelas.jadwalKuliah,
+		),
+		examSchedules: d.mahasiswa.pengambilanMatakuliah.map(
+			(m) => m.kelas.matakuliah.jadwalUjian,
+		),
+		presentationSchedules: d.mahasiswa.anggotaKelompok.map(
+			(k) => k.kelompok.jadwalPresentasi,
+		),
+	}));
 }
 
 export async function getLecturerExamSchedule(nidn: string) {
@@ -418,67 +432,77 @@ export async function getStudentPresentationSchedule(npm: string) {
 }
 
 type CreateExamScheduleInput = {
-    kode_mk : string;
-    id_ruangan : number;
-    tanggal : Date;
-    jam_mulai : string;
-    jam_selesai : string,
-    nidnDosenPengawas : string
-}
+	kode_mk: string;
+	id_ruangan: number;
+	tanggal: Date;
+	jam_mulai: string;
+	jam_selesai: string;
+	nidnDosenPengawas: string;
+};
 
-async function saveExamSchedule(input: CreateExamScheduleInput, examId?: number) {
-	return prisma.$transaction(async (tx) => {
-		if (examId !== undefined) {
-			const existing = await tx.jadwalUjian.findUnique({
-				where: { id_jadwalUjian: examId },
+async function saveExamSchedule(
+	input: CreateExamScheduleInput,
+	examId?: number,
+) {
+	return prisma.$transaction(
+		async (tx) => {
+			if (examId !== undefined) {
+				const existing = await tx.jadwalUjian.findUnique({
+					where: { id_jadwalUjian: examId },
+					select: { id_jadwalUjian: true },
+				});
+
+				if (!existing) return { status: "not_found" } as const;
+			}
+
+			const conflict = await tx.jadwalUjian.findFirst({
+				where: {
+					...(examId === undefined ? {} : { id_jadwalUjian: { not: examId } }),
+					tanggal: input.tanggal,
+					jam_mulai: { lt: input.jam_selesai },
+					jam_selesai: { gt: input.jam_mulai },
+					OR: [
+						{ id_ruangan: input.id_ruangan },
+						{ nidnDosenPengawas: input.nidnDosenPengawas },
+					],
+				},
 				select: { id_jadwalUjian: true },
 			});
 
-			if (!existing) return { status: "not_found" } as const;
-		}
+			if (conflict) return { status: "conflict" } as const;
 
-		const conflict = await tx.jadwalUjian.findFirst({
-			where: {
-				...(examId === undefined ? {} : { id_jadwalUjian: { not: examId } }),
-				tanggal: input.tanggal,
-				jam_mulai: { lt: input.jam_selesai },
-				jam_selesai: { gt: input.jam_mulai },
-				OR: [
-					{ id_ruangan: input.id_ruangan },
-					{ nidnDosenPengawas: input.nidnDosenPengawas },
-				],
-			},
-			select: { id_jadwalUjian: true },
-		});
+			const data =
+				examId === undefined
+					? await tx.jadwalUjian.create({ data: input })
+					: await tx.jadwalUjian.update({
+							where: { id_jadwalUjian: examId },
+							data: input,
+						});
 
-		if (conflict) return { status: "conflict" } as const;
-
-		const data = examId === undefined
-			? await tx.jadwalUjian.create({ data: input })
-			: await tx.jadwalUjian.update({
-					where: { id_jadwalUjian: examId },
-					data: input,
-				});
-
-		return { status: "saved", data } as const;
-	}, { isolationLevel: "Serializable" });
+			return { status: "saved", data } as const;
+		},
+		{ isolationLevel: "Serializable" },
+	);
 }
 
 export function createExamSchedule(input: CreateExamScheduleInput) {
 	return saveExamSchedule(input);
 }
 
-export function updateExamSchedule(examId: number, input: CreateExamScheduleInput) {
+export function updateExamSchedule(
+	examId: number,
+	input: CreateExamScheduleInput,
+) {
 	return saveExamSchedule(input, examId);
 }
 
-export async function getAllExamSchedule(){
-    return prisma.jadwalUjian.findMany({
-        include : {
-            matakuliah : true,
-            ruangan : true,
-        }
-    })
+export async function getAllExamSchedule() {
+	return prisma.jadwalUjian.findMany({
+		include: {
+			matakuliah: true,
+			ruangan: true,
+		},
+	});
 }
 
 export async function getExamSchedule(examId: number) {
