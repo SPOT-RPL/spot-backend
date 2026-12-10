@@ -4,14 +4,18 @@ import {
 	getLecturerStatistics,
 	getLecturerClasses,
 	getLecturerProjects,
+	createLecturerReport,
+	getLecturer,
 } from "../services/lecturer";
 import { getUserActivities } from "../services/user";
 import {
+	getExamSchedule,
 	getLecturerExamSchedule,
 	getLecturerTeachingSchedule,
 	getWeeklyPresentations,
 } from "../services/schedule";
 import { requireRole } from "../middleware/requireRole";
+import { createActivity } from "../services/activity";
 
 const router = express.Router();
 
@@ -80,6 +84,43 @@ router.get(
 		}
 	},
 );
+
+router.post("/exam-schedule", protect, requireRole("lecturer"), async (req: Request, res: Response) => {
+	try {
+		const { examId, nidnPengganti, deskripsi } = req.body;
+		const nidn = req.lecturer!.nidn;
+
+		if (!examId || !nidnPengganti || !deskripsi) {
+			return res.status(400).json({message : "Missing fields"})
+		}
+
+		const exam = await getExamSchedule(Number(examId));
+		if (!exam || exam.nidnDosenPengawas !== nidn) {
+			return res.status(404).json({message : "Exam schedule not found"})
+		}
+
+		if (nidnPengganti === nidn) {
+			return res.status(400).json({message : "Replacement must be another lecturer"})
+		}
+
+		const pengganti = await getLecturer({nidn : nidnPengganti});
+		if (!pengganti) {
+			return res.status(404).json({message : "Replacement lecturer not found"})
+		}
+
+		const data = await createLecturerReport({ nidn, examId : Number(examId), nidnPengganti});
+
+		await createActivity({
+			userUUID : req.UUID!,
+			type : "Request Supervisor Change",
+			detail : `Requested Supervisor Change: \n-Exam ID: ${examId}\n-Replacement NIDN: ${nidnPengganti}`
+		})
+
+		return res.status(201).json(data)
+	} catch {
+		return res.status(500).json({message : "Internal server error"})
+	}
+});
 
 //dropdown mata kuliah di tambah tugas besar
 router.get(

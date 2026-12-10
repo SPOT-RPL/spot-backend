@@ -16,6 +16,7 @@ import {
 	createLecturer,
 	deleteLecturer,
 	getAllLecturer,
+	getAllLecturerReports,
 	getLecturer,
 	lecturerDetail,
 	updateLecturer,
@@ -655,5 +656,15 @@ router.get("/user-activity", async (_req: Request, res: Response) => {
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
+
+//halaman Ganti Dosen Pengawas
+router.get("/lecturer-reports", async (req : Request, res : Response) =>{
+	try {
+		const data = await getAllLecturerReports();
+		return res.status(200).json(data);
+	}catch {
+		return res.status(500).json({message : "Internal server error"})
+	}
+})
 
 export default router;
