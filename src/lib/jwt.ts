@@ -1,4 +1,4 @@
-import { jwtVerify, SignJWT, type JWTPayload } from "jose";
+import { errors, jwtVerify, SignJWT, type JWTPayload } from "jose";
 
 const JWT_ISSUER = process.env.JWT_ISSUER;
 const JWT_AUDIENCE = process.env.JWT_AUDIENCE;
@@ -67,19 +67,25 @@ export async function generateRefreshToken(userID: string): Promise<string> {
 export async function verifyAccessToken(
 	token: string,
 ): Promise<TokenPayload | null> {
-	const { payload } = await jwtVerify(token, ENCODED_ACCESS_SECRET, {
-		algorithms: [JWT_ALGO],
-		issuer: JWT_ISSUER!,
-		audience: JWT_AUDIENCE!,
-		requiredClaims: ["sub", "iat", "exp"],
-		maxTokenAge: ACCESS_AGE,
-	});
+	try {
+		const { payload } = await jwtVerify(token, ENCODED_ACCESS_SECRET, {
+			algorithms: [JWT_ALGO],
+			issuer: JWT_ISSUER!,
+			audience: JWT_AUDIENCE!,
+			requiredClaims: ["sub", "iat", "exp"],
+			maxTokenAge: ACCESS_AGE,
+		});
 
-	if (typeof payload.sub !== "string") {
+		if (typeof payload.sub !== "string") {
+			return null;
+		}
+		return payload as TokenPayload;
+	} catch (error) {
+		if (error instanceof errors.JOSEError) {
+			return null;
+		}
 		return null;
 	}
-
-	return payload as TokenPayload;
 }
 
 export async function verifyRefreshToken(token: string): Promise<TokenPayload> {
