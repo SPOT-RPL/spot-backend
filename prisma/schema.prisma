@@ -248,7 +248,6 @@ model LecturerReport {
   nidn String @db.Char(10)
   id_jadwalUjian Int
   nidnPengganti String @db.Char(10)
-  deskripsi String @db.VarChar(255)
 
   pelapor   Lecturer    @relation("LecturerReportPelapor", fields: [nidn], references: [nidn], onDelete: Restrict)
   pengganti Lecturer    @relation("LecturerReportPengganti", fields: [nidnPengganti], references: [nidn], onDelete: Restrict)

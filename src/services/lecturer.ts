@@ -70,9 +70,7 @@ export async function createLecturer(data: LecturerCreateInput) {
 	const generatedPassword = `${nidn}${generatedSuffix}`;
 
 	const user = await createUser(
-		{ email, nama_lengkap: fullName },
-		generatedPassword,
-		"Lecturer",
+		{ email, password : generatedPassword, fullName, role :"Lecturer" }
 	);
 
 	const lecturer = await prisma.lecturer.create({
@@ -128,7 +126,7 @@ export async function getLecturerStatistics(nidn: string) {
 export async function getAllLecturer() {
 	const data = await prisma.lecturer.findMany({
 		select: {
-			nidn : true,
+			nidn: true,
 			pengguna: {
 				select: {
 					nama_lengkap: true,
@@ -143,9 +141,9 @@ export async function getAllLecturer() {
 	return data;
 }
 
-export async function deleteLecturer(nidn : string, UUID : string){
+export async function deleteLecturer(nidn: string, UUID: string) {
 	const data = await prisma.pengguna.delete({
-		where : {UUID}
+		where: { UUID }
 	})
 	return data;
 }
@@ -250,4 +248,27 @@ export async function getLecturerClasses(nidn: string) {
 			},
 		},
 	});
+}
+
+export async function createLecturerReport(input : {nidn: string, examId: number, nidnPengganti: string}) {
+	const data = await prisma.lecturerReport.create({
+		data: {
+			nidn: input.nidn,
+			id_jadwalUjian: input.examId,
+			nidnPengganti: input.nidnPengganti
+		}
+	});
+	return data;
+}
+
+export async function getAllLecturerReports(){
+	const data = await prisma.lecturerReport.findMany({
+		include : {
+			pelapor : { include : { pengguna : { select : { nama_lengkap : true } } } },
+			pengganti : { include : { pengguna : { select : { nama_lengkap : true } } } },
+			ujian : { include : { matakuliah : true, ruangan : true } },
+		},
+		orderBy : { id_report : "desc" },
+	})
+	return data;
 }

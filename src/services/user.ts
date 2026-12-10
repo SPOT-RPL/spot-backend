@@ -6,6 +6,7 @@ import type {
 	PrismaClient,
 	Role,
 } from "../../generated/prisma/client";
+import { password } from "bun";
 
 const SALT_ROUNDS = 12;
 
@@ -34,20 +35,20 @@ export type CreateUserInput = {
 };
 
 export async function createUser(
-	data: CreateUserInput,
+	input: CreateUserInput,
 	tx: Prisma.TransactionClient | PrismaClient = prisma,
 ) {
-	const hashedPassword = await Bun.password.hash(data.password, {
+	const hashedPassword = await Bun.password.hash(input.password, {	
 		algorithm: "bcrypt",
 		cost: 12,
 	});
 
 	return await tx.pengguna.create({
-		data: {
-			email: data.email,
-			password: hashedPassword,
-			nama_lengkap: data.fullName,
-			role: data.role,
+		data : {
+			email : input.email,
+			nama_lengkap : input.fullName,
+			password : hashedPassword,
+			role : input.role,
 		},
 	});
 }
