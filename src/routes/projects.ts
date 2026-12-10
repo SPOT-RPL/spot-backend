@@ -22,7 +22,10 @@ import {
 import { createActivity } from "../services/activity.ts";
 import { getStudent } from "../services/student.ts";
 import { getUser } from "../services/user.ts";
-import { statusTugasBesar } from "../../generated/prisma/enums.ts";
+import {
+	statusPendaftaran,
+	statusTugasBesar,
+} from "../../generated/prisma/enums.ts";
 
 const router = express.Router();
 
@@ -329,8 +332,14 @@ router.put(
 
 		try {
 			const projectId = Number(req.params.projectId);
-			const { description, start, end, groupAmount, maxGroupSize, status } =
-				req.body;
+			const {
+				description,
+				start,
+				end,
+				groupAmount,
+				maxGroupSize,
+				registrationStatus,
+			} = req.body;
 
 			if (
 				!description ||
@@ -338,17 +347,15 @@ router.put(
 				!end ||
 				!groupAmount ||
 				!groupAmount ||
-				!status
+				!registrationStatus
 			) {
 				return res.status(400).json({ message: "Missing required fields" });
 			}
 
-			if (!Object.values(statusTugasBesar).includes(status)) {
-				return res
-					.status(400)
-					.json({
-						message: `"${status}" is not a valid value for the field "status"`,
-					});
+			if (!Object.values(statusPendaftaran).includes(registrationStatus)) {
+				return res.status(400).json({
+					message: `"${registrationStatus}" is not a valid value for the field "registrationStatus"`,
+				});
 			}
 
 			if (new Date(start) > new Date(end)) {
@@ -362,7 +369,7 @@ router.put(
 				end,
 				groupAmount: Number(groupAmount),
 				maxGroupSize: Number(maxGroupSize),
-				status,
+				registrationStatus,
 			});
 
 			if (!data) {

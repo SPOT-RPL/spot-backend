@@ -1,4 +1,7 @@
-import type { statusTugasBesar } from "../../generated/prisma/enums.ts";
+import type {
+	statusPendaftaran,
+	statusTugasBesar,
+} from "../../generated/prisma/enums.ts";
 import prisma from "../lib/prisma.ts";
 
 export async function getProject(projectId: number) {
@@ -244,7 +247,7 @@ export type ProjectUpdateInput = {
 	end: string;
 	groupAmount: number;
 	maxGroupSize: number;
-	status: statusTugasBesar;
+	registrationStatus: statusPendaftaran;
 };
 
 export async function updateProject(input: ProjectUpdateInput) {
@@ -317,7 +320,7 @@ export async function updateProject(input: ProjectUpdateInput) {
 				pendaftaran_akhir: new Date(input.end),
 				jumlah_kel: input.groupAmount,
 				maksimal_kel: input.maxGroupSize,
-				statusPendaftaran: input.status,
+				status_pendaftaran: input.registrationStatus,
 			},
 		});
 	});
