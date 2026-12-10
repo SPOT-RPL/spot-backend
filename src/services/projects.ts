@@ -223,7 +223,8 @@ export async function createProject(input: ProjectCreateInput) {
 			maksimal_kel: input.maksimalAnggota,
 			pendaftaran_mulai: new Date(input.pendaftaranMulai),
 			pendaftaran_akhir: new Date(input.pendaftaranAkhir),
-			statusPendaftaran: "Pendaftaran",
+			status_tugas_besar: "Pendaftaran",
+			status_pendaftaran: "Terbuka",
 			kelas: {
 				connect: { id_kelas: input.idKelas },
 			},
@@ -389,7 +390,7 @@ export async function setStudentProjectGroup(npm: string, groupId: number) {
 			const jumlahTujuan = tujuan._count.anggotaKelompok;
 
 			if (
-				tugas.statusPendaftaran !== "Pendaftaran" ||
+				tugas.status_tugas_besar !== "Pendaftaran" ||
 				sekarang < tugas.pendaftaran_mulai ||
 				sekarang > tugas.pendaftaran_akhir
 			) {
