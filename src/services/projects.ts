@@ -32,6 +32,19 @@ export async function getProjectGroups(projectId: number) {
 			id_tubes: projectId,
 		},
 		include: {
+			tugasBesar: {
+				select: {
+					kelas: {
+						select: {
+							matakuliah: {
+								select: {
+									nama_mk: true,
+								},
+							},
+						},
+					},
+				},
+			},
 			jadwalPresentasi: {
 				include: {
 					ruangan: true,

@@ -338,8 +338,6 @@ export async function getGroupSchedule(groupId: number) {
 	}));
 }
 
-console.dir(await getGroupSchedule(10), { depth: null, color: true });
-
 export async function getLecturerExamSchedule(nidn: string) {
 	return await prisma.jadwalUjian.findMany({
 		where: {
