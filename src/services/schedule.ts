@@ -253,10 +253,18 @@ export async function getGroupSchedule(groupId: number) {
 							include: {
 								kelas: {
 									include: {
-										jadwalKuliah: true,
+										jadwalKuliah: {
+											include: {
+												ruangan: true,
+											},
+										},
 										matakuliah: {
 											include: {
-												jadwalUjian: true,
+												jadwalUjian: {
+													include: {
+														ruangan: true,
+													},
+												},
 											},
 										},
 									},
@@ -267,7 +275,11 @@ export async function getGroupSchedule(groupId: number) {
 							include: {
 								kelompok: {
 									include: {
-										jadwalPresentasi: true,
+										jadwalPresentasi: {
+											include: {
+												ruangan: true,
+											},
+										},
 										tugasBesar: {
 											include: {
 												kelas: {
@@ -287,25 +299,46 @@ export async function getGroupSchedule(groupId: number) {
 		})
 	).map((d) => ({
 		name: d.mahasiswa.pengguna.nama_lengkap,
-		courseSchedules: d.mahasiswa.pengambilanMatakuliah.map((m) => ({
-			kelas: m.kelas,
-			mataKuliah: m.kelas.matakuliah,
-			jadwalKuliah: m.kelas.jadwalKuliah.map,
-		})),
-		examSchedules: d.mahasiswa.pengambilanMatakuliah.map((m) => ({
-			kelas: m.kelas,
-			mataKuliah: m.kelas.matakuliah,
-			jadwalUjian: m.kelas.matakuliah.jadwalUjian,
-		})),
-		presentationSchedules: d.mahasiswa.anggotaKelompok.map((k) => ({
-			kelas: k.kelompok.tugasBesar.kelas,
-			mataKuliah: k.kelompok.tugasBesar.kelas.matakuliah,
-			jadwalPresentasi: k.kelompok.jadwalPresentasi,
-		})),
+		courseSchedules: d.mahasiswa.pengambilanMatakuliah.map((m) =>
+			m.kelas.jadwalKuliah.map((j) => {
+				const { ruangan, ...rest } = j;
+				return {
+					namaKelas: m.kelas.nama_kelas,
+					kodeMK: m.kelas.matakuliah.kode_mk,
+					namaMK: m.kelas.matakuliah.nama_mk,
+					namaRuangan: ruangan.nama_ruangan,
+					...rest,
+				};
+			}),
+		),
+		examSchedules: d.mahasiswa.pengambilanMatakuliah.map((m) =>
+			m.kelas.matakuliah.jadwalUjian.map((j) => {
+				const { ruangan, ...rest } = j;
+				return {
+					namaKelas: m.kelas.nama_kelas,
+					kodeMK: m.kelas.matakuliah.kode_mk,
+					namaMK: m.kelas.matakuliah.nama_mk,
+					namaRuangan: ruangan.nama_ruangan,
+					...rest,
+				};
+			}),
+		),
+		presentationSchedules: d.mahasiswa.anggotaKelompok.map((k) =>
+			k.kelompok.jadwalPresentasi.map((j) => {
+				const { ruangan, ...rest } = j;
+				return {
+					namaKelas: k.kelompok.tugasBesar.kelas.nama_kelas,
+					kodeMK: k.kelompok.tugasBesar.kelas.matakuliah.kode_mk,
+					namaMK: k.kelompok.tugasBesar.kelas.matakuliah.nama_mk,
+					namaRuangan: ruangan.nama_ruangan,
+					...rest,
+				};
+			}),
+		),
 	}));
 }
 
-console.log(await getGroupSchedule(10));
+console.dir(await getGroupSchedule(10), { depth: null, color: true });
 
 export async function getLecturerExamSchedule(nidn: string) {
 	return await prisma.jadwalUjian.findMany({
