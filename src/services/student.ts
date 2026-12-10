@@ -68,19 +68,39 @@ export async function getStudentsActivities(npm: string) {
 		},
 	});
 }
+
 export type StudentFilter = {
 	npm?: string;
 	email?: string;
 	UUID?: string;
 };
 
+type StudentWithName = Prisma.StudentGetPayload<{
+	include: {
+		pengguna: {
+			select: {
+				nama_lengkap: true;
+			};
+		};
+	};
+}>;
+
 export async function getStudent(userUUID: string): Promise<Student | null>;
+
 export async function getStudent(
 	filter: StudentFilter,
+	includeName?: false,
 ): Promise<Student | null>;
+
+export async function getStudent(
+	filter: StudentFilter,
+	includeName: true,
+): Promise<StudentWithName | null>;
+
 export async function getStudent(
 	input: string | StudentFilter,
-): Promise<Student | null> {
+	includeName?: boolean,
+): Promise<Student | StudentWithName | null> {
 	if (typeof input === "string") {
 		const UUID = input;
 		return await prisma.student.findUnique({
@@ -105,6 +125,15 @@ export async function getStudent(
 		where: {
 			OR: filter,
 		},
+		...(includeName && {
+			include: {
+				pengguna: {
+					select: {
+						nama_lengkap: true,
+					},
+				},
+			},
+		}),
 	});
 }
 

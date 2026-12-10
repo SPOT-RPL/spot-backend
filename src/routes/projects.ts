@@ -9,6 +9,7 @@ import {
 	updateProjectStatus,
 	getProjectWithGroup,
 	getProjectStudents,
+	joinProjectGroup,
 } from "../services/projects.ts";
 import { protect } from "../middleware/protect.ts";
 import { requireProjectAccess } from "../middleware/requireProjectAccess.ts";
@@ -100,6 +101,38 @@ router.get("/groups/:groupId", protect, async (req: Request, res: Response) => {
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
+
+router.put(
+	"/group/:groupId",
+	protect,
+	requireProjectAccess,
+	async (req: Request, res: Response) => {
+		if (!req.body) {
+			return res.status(400).json({ message: "Empty json body" });
+		}
+
+		try {
+			const { npm } = req.body;
+			const groupId = Number(req.params.groupId);
+			const student = await getStudent({ npm }, true);
+
+			if (student === null) {
+				return res.status(400).json({ message: "Student not found" });
+			}
+
+			await joinProjectGroup(npm, groupId);
+			await createActivity({
+				userUUID: req.UUID!,
+				type: "Added Student to Group",
+				detail: `${req.user?.nama_lengkap} added ${student.pengguna.nama_lengkap} to group ${groupId}`,
+			});
+			return res.sendStatus(200);
+		} catch (error) {
+			console.error(error);
+			return res.status(500).json({ message: "Internal server error" });
+		}
+	},
+);
 
 router.get(
 	"/groups/:groupId/schedule",
