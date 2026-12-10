@@ -67,6 +67,7 @@ export async function getAllCourse() {
 							jam_akhir: true,
 							ruangan: {
 								select: {
+									id_ruangan : true,
 									nama_ruangan: true,
 								},
 							},
