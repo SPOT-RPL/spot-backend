@@ -70,9 +70,7 @@ export async function createLecturer(data: LecturerCreateInput) {
 	const generatedPassword = `${nidn}${generatedSuffix}`;
 
 	const user = await createUser(
-		{ email, nama_lengkap: fullName },
-		generatedPassword,
-		"Lecturer",
+		{ email, password : generatedPassword, fullName, role :"Lecturer" }
 	);
 
 	const lecturer = await prisma.lecturer.create({
