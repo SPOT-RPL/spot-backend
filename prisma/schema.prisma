@@ -159,7 +159,7 @@ model Kelompok {
 model jadwalPresentasi {
   id_jadwal     Int @id @default(autoincrement())
   id_ruangan    Int
-  id_kelompok   Int
+  id_kelompok   Int @unique
   tanggal       DateTime @db.Date
   jam_mulai     String @db.Char(5)
   jam_selesai   String @db.Char(5)

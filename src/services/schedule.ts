@@ -1,3 +1,4 @@
+import { Prisma } from "../../generated/prisma/client";
 import prisma from "../lib/prisma";
 
 export async function getPresentationSchedule() {
@@ -510,4 +511,23 @@ export async function getExamSchedule(examId: number) {
 		where: { id_jadwalUjian: examId },
 		include: { matakuliah: true, ruangan: true },
 	});
+}
+
+export async function deleteGroupSchedule(groupId: number) {
+	try {
+		return await prisma.jadwalPresentasi.delete({
+			where: {
+				id_kelompok: groupId,
+			},
+		});
+	} catch (error) {
+		if (
+			error instanceof Prisma.PrismaClientKnownRequestError &&
+			error.code === "P2025"
+		) {
+			return null;
+		}
+
+		throw error;
+	}
 }
