@@ -246,15 +246,10 @@ export async function getAllStudent() {
 }
 
 export async function deleteStudent(npm : string, UUID : string){
-	const data = await prisma.$transaction([
-		prisma.aktivitas.deleteMany({
-			where : {
-				userId : UUID,
-			}
-		}),
-		prisma.student.delete({where : {npm}}),
-		prisma.pengguna.delete({where : {UUID}})
-	])
+	const data = await prisma.pengguna.delete({
+		where : {UUID}
+	})
+	return data;
 }
 
 export async function studentDetail(npm: string) {

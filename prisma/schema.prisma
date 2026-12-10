@@ -45,14 +45,14 @@ model Admin {
   id_admin      String @id @db.Char(10)
   UUID          String @unique @db.Char(36)
 
-  pengguna Pengguna @relation(fields: [UUID], references: [UUID])
+  pengguna Pengguna @relation(fields: [UUID], references: [UUID], onDelete: Cascade)
 }
 
 model Student {
    npm          String @id @db.Char(10)
    UUID         String @unique @db.Char(36)
 
-   pengguna Pengguna @relation(fields: [UUID], references: [UUID])
+   pengguna Pengguna @relation(fields: [UUID], references: [UUID], onDelete: Cascade)
 
    anggotaKelompok AnggotaKelompok[]
    pengambilanMatakuliah PengambilanMatakuliah[]
@@ -63,7 +63,7 @@ model Lecturer {
   nidn          String @id @db.Char(10)
   UUID          String @unique @db.Char(36)
 
-  pengguna Pengguna @relation(fields: [UUID], references: [UUID])
+  pengguna Pengguna @relation(fields: [UUID], references: [UUID], onDelete: Cascade)
   kelas Kelas[]
   jadwalUjian jadwalUjian[]
   laporanDiajukan  LecturerReport[] @relation("LecturerReportPelapor")
@@ -74,12 +74,12 @@ model Lecturer {
 
 model Aktivitas {
   id_aktivitas  Int @id @default(autoincrement())
-  userId        String @db.Char(36)
+  userId        String? @db.Char(36)
   jenis_aktivitas String @db.VarChar(255)
   detail        String @db.VarChar(255)
   waktu         DateTime @default(now())
 
-  pengguna Pengguna @relation(fields: [userId], references: [UUID])
+ pengguna Pengguna? @relation(fields: [userId], references: [UUID], onDelete: SetNull)
 }
 
 model Matakuliah {
@@ -98,8 +98,8 @@ model Kelas {
   nama_kelas    String
   timestamp     DateTime @default(now())
 
-  matakuliah Matakuliah @relation(fields: [kode_mk], references: [kode_mk])
-  dosen Lecturer @relation(fields: [nidn], references: [nidn])
+  matakuliah Matakuliah @relation(fields: [kode_mk], references: [kode_mk], onDelete: Cascade)
+  dosen      Lecturer   @relation(fields: [nidn], references: [nidn], onDelete: Restrict)
 
   tubes TugasBesar[]
   jadwalKuliah jadwalKuliah[]
@@ -130,7 +130,7 @@ model TugasBesar {
   status_tugas_besar   statusTugasBesar
   status_pendaftaran   statusPendaftaran
 
-  kelas Kelas @relation(fields: [id_kelas], references: [id_kelas])
+  kelas Kelas @relation(fields: [id_kelas], references: [id_kelas], onDelete: Cascade)
 
   kelompok Kelompok[]
 }
@@ -156,7 +156,7 @@ model Kelompok {
   statusKelompok statusKelompok
   timestamp     DateTime
 
-  tugasBesar TugasBesar @relation(fields: [id_tubes], references: [id_tubes])
+  tugasBesar TugasBesar @relation(fields: [id_tubes], references: [id_tubes], onDelete: Cascade)
 
   jadwalPresentasi jadwalPresentasi?
   anggotaKelompok AnggotaKelompok[]
@@ -171,16 +171,16 @@ model jadwalPresentasi {
   jam_selesai   String @db.Char(5)
   timestamp     DateTime @default(now())
 
-  ruangan Ruangan @relation(fields: [id_ruangan], references: [id_ruangan])
-  kelompok Kelompok @relation(fields: [id_kelompok], references: [id_kelompok])
+  ruangan  Ruangan  @relation(fields: [id_ruangan], references: [id_ruangan], onDelete: Restrict)
+  kelompok Kelompok @relation(fields: [id_kelompok], references: [id_kelompok], onDelete: Cascade)
 }
 
 model AnggotaKelompok {
   id_kelompok   Int
   npm_mahasiswa String @db.Char(10)
 
-  kelompok Kelompok @relation(fields: [id_kelompok], references: [id_kelompok])
-  mahasiswa Student @relation(fields: [npm_mahasiswa], references: [npm])
+  kelompok  Kelompok @relation(fields: [id_kelompok], references: [id_kelompok], onDelete: Cascade)
+  mahasiswa Student  @relation(fields: [npm_mahasiswa], references: [npm], onDelete: Cascade)
 
   @@id([id_kelompok,npm_mahasiswa])
 }
@@ -189,8 +189,8 @@ model PengambilanMatakuliah {
   npm_mahasiswa String @db.Char(10)
   id_kelas       Int
 
-  mahasiswa Student @relation(fields: [npm_mahasiswa], references: [npm])
-  kelas     Kelas     @relation(fields: [id_kelas], references: [id_kelas])
+  mahasiswa Student @relation(fields: [npm_mahasiswa], references: [npm], onDelete: Cascade)
+  kelas     Kelas   @relation(fields: [id_kelas], references: [id_kelas], onDelete: Cascade)
 
   @@id([npm_mahasiswa, id_kelas])
 }
@@ -212,8 +212,8 @@ model jadwalKuliah {
   jam_akhir       String @db.Char(5)
   timestamp       DateTime @default(now())
 
-  kelas Kelas @relation(fields: [id_kelas], references: [id_kelas])
-  ruangan Ruangan @relation(fields: [id_ruangan], references: [id_ruangan])
+  kelas   Kelas   @relation(fields: [id_kelas], references: [id_kelas], onDelete: Cascade)
+  ruangan Ruangan @relation(fields: [id_ruangan], references: [id_ruangan], onDelete: Restrict)
 }
 
 model jadwalUjian {
@@ -226,9 +226,9 @@ model jadwalUjian {
   timestamp       DateTime @default(now())
   nidnDosenPengawas   String @db.Char(10)
 
-  matakuliah Matakuliah @relation(fields: [kode_mk], references: [kode_mk])
-  ruangan Ruangan @relation(fields: [id_ruangan], references: [id_ruangan])
-  lecturer Lecturer @relation(fields: [nidnDosenPengawas], references: [nidn])
+  matakuliah Matakuliah @relation(fields: [kode_mk], references: [kode_mk], onDelete: Cascade)
+  ruangan    Ruangan    @relation(fields: [id_ruangan], references: [id_ruangan], onDelete: Restrict)
+  lecturer   Lecturer   @relation(fields: [nidnDosenPengawas], references: [nidn], onDelete: Restrict)
   lecturerReport LecturerReport[]
 }
 
@@ -250,7 +250,7 @@ model LecturerReport {
   nidnPengganti String @db.Char(10)
   deskripsi String @db.VarChar(255)
 
-  pelapor Lecturer @relation("LecturerReportPelapor",fields: [nidn], references: [nidn])
-  pengganti Lecturer @relation("LecturerReportPengganti", fields: [nidnPengganti], references: [nidn])
-  ujian jadwalUjian @relation(fields: [id_jadwalUjian], references: [id_jadwalUjian])
+  pelapor   Lecturer    @relation("LecturerReportPelapor", fields: [nidn], references: [nidn], onDelete: Restrict)
+  pengganti Lecturer    @relation("LecturerReportPengganti", fields: [nidnPengganti], references: [nidn], onDelete: Restrict)
+  ujian     jadwalUjian @relation(fields: [id_jadwalUjian], references: [id_jadwalUjian], onDelete: Cascade)
 }

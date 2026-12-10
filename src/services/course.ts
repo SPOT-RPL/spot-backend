@@ -79,17 +79,9 @@ export async function getAllCourse() {
 }
 
 export async function deleteCourse(kode_mk : string){
-	const data = await prisma.$transaction([
-		prisma.jadwalPresentasi.deleteMany({where : {kelompok : {tugasBesar : {kelas : {kode_mk}}}}}),
-		prisma.anggotaKelompok.deleteMany({where : {kelompok : {tugasBesar : {kelas : {kode_mk}}}}}),
-		prisma.kelompok.deleteMany({where : {tugasBesar : {kelas : {kode_mk}}}}),
-		prisma.jadwalKuliah.deleteMany({where : {kelas : {kode_mk}}}),
-		prisma.pengambilanMatakuliah.deleteMany({where : {kelas : {kode_mk}}}),
-		prisma.lecturerReport.deleteMany({where : {ujian : {kode_mk}}}),
-		prisma.jadwalUjian.deleteMany({ where: { kode_mk } }),
-		prisma.kelas.deleteMany({ where: { kode_mk } }),
-		prisma.matakuliah.delete({ where: { kode_mk } }),
-	])
+	const data = await prisma.matakuliah.delete({
+		where : {kode_mk}
+	})
 	return data;
 }
 

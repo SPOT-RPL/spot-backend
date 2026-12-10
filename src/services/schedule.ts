@@ -479,6 +479,13 @@ export async function getStudentPresentationSchedule(npm: string) {
 	});
 }
 
+export async function deleteExamSchedule(examId : number){
+	const data = await prisma.jadwalUjian.delete({
+		where : {id_jadwalUjian : examId}
+	})
+	return data;
+}
+
 type CreateExamScheduleInput = {
 	kode_mk: string;
 	id_ruangan: number;
