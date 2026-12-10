@@ -230,6 +230,7 @@ export async function createStudent(data: StudentCreateInput) {
 export async function getAllStudent() {
 	const data = await prisma.student.findMany({
 		select: {
+			npm : true,
 			pengguna: {
 				select: {
 					nama_lengkap: true,
@@ -242,6 +243,18 @@ export async function getAllStudent() {
 	});
 
 	return data;
+}
+
+export async function deleteStudent(npm : string, UUID : string){
+	const data = await prisma.$transaction([
+		prisma.aktivitas.deleteMany({
+			where : {
+				userId : UUID,
+			}
+		}),
+		prisma.student.delete({where : {npm}}),
+		prisma.pengguna.delete({where : {UUID}})
+	])
 }
 
 export async function studentDetail(npm: string) {

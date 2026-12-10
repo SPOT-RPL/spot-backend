@@ -128,6 +128,7 @@ export async function getLecturerStatistics(nidn: string) {
 export async function getAllLecturer() {
 	const data = await prisma.lecturer.findMany({
 		select: {
+			nidn : true,
 			pengguna: {
 				select: {
 					nama_lengkap: true,
@@ -140,6 +141,18 @@ export async function getAllLecturer() {
 	});
 
 	return data;
+}
+
+export async function deleteLecturer(nidn : string, UUID : string){
+	const data = await prisma.$transaction([
+		prisma.aktivitas.deleteMany({
+			where : {
+				userId : UUID,
+			}
+		}),
+		prisma.lecturer.delete({where : {nidn}}),
+		prisma.pengguna.delete({where : {UUID}})
+	])
 }
 
 export async function lecturerDetail(nidn: string) {
