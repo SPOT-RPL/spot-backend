@@ -23,13 +23,16 @@ import {
 import {
 	courseDetail,
 	createCourse,
+	deleteCourse,
 	getAllCourse,
+	getCourse,
 	updateCourse,
 } from "../services/course";
 import { createExamSchedule, getAllExamSchedule, getExamSchedule, getPresentationSchedule, updateExamSchedule } from "../services/schedule";
 import { getAllUserActivity } from "../services/user";
 import { Hari } from "../../generated/prisma/enums";
 import { createActivity } from "../services/activity";
+import prisma from "../lib/prisma";
 
 const router = express.Router();
 
@@ -361,6 +364,27 @@ router.get("/courses", async (_req: Request, res: Response) => {
 		return res.status(200).json(await getAllCourse());
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
+	}
+});
+
+router.delete("/courses", async (req: Request, res: Response)=>{
+	try {
+		const kode_mk = req.query.kode_mk as string;
+		const course = await getCourse(kode_mk);
+		if(!course){
+			return res.status(404).json({message : "Course not found"})
+		}
+		await deleteCourse(kode_mk);
+
+		await createActivity({
+			userUUID : req.UUID!,
+			type : "Delete Course",
+			detail : `Deleted Course: \n-Kode_MK: ${kode_mk}`
+		})
+
+		return res.status(200).json({message : "Course deleted"})
+	}catch {
+		return res.status(500).json({message : "Internal server error"})
 	}
 });
 
