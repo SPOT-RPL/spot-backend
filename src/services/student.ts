@@ -2,6 +2,7 @@ import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
 import { createUser } from "./user.ts";
 import type {
+	Pengguna,
 	Prisma,
 	PrismaClient,
 	StatusPengguna,
@@ -209,10 +210,12 @@ export type StudentCreateInput = {
 	fullName: string;
 };
 
+export type StudentCreateReturn = Pengguna & Student;
+
 export async function createStudent(
 	data: StudentCreateInput,
 	tx?: TransactionClient,
-) {
+): Promise<StudentCreateReturn> {
 	const { npm, email, fullName } = data;
 	const password = await generateStudentPassword(npm);
 
@@ -257,7 +260,9 @@ export class StudentImportError extends Error {
 	}
 }
 
-export async function createStudents(data: StudentCreateInput[]) {
+export async function createStudents(
+	data: StudentCreateInput[],
+): Promise<StudentCreateReturn[] | number[]> {
 	try {
 		return prisma.$transaction(async (tx) => {
 			const failures: number[] = [];
@@ -295,7 +300,7 @@ export async function createStudents(data: StudentCreateInput[]) {
 export async function getAllStudent() {
 	const data = await prisma.student.findMany({
 		select: {
-			npm : true,
+			npm: true,
 			pengguna: {
 				select: {
 					nama_lengkap: true,
@@ -310,10 +315,10 @@ export async function getAllStudent() {
 	return data;
 }
 
-export async function deleteStudent(npm : string, UUID : string){
+export async function deleteStudent(npm: string, UUID: string) {
 	const data = await prisma.pengguna.delete({
-		where : {UUID}
-	})
+		where: { UUID },
+	});
 	return data;
 }
 

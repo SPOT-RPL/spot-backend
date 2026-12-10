@@ -12,6 +12,7 @@ import {
 	getStudent,
 	studentDetail,
 	updateStudent,
+	type StudentCreateReturn,
 } from "../services/student";
 import {
 	createLecturer,
@@ -171,7 +172,8 @@ function createFileUploadEndpoint<Type, ReturnType>(
 			const result = await createFunction(rows);
 
 			return await successFunc(req, res, result);
-		} catch {
+		} catch (error) {
+			console.error(error);
 			return res.status(500).json({ message: "Internal server error" });
 		}
 	};
@@ -193,6 +195,13 @@ router.post(
 	createFileUploadEndpoint(
 		createStudents,
 		async (req: Request, res: Response, result) => {
+			if (typeof result[0] === "number") {
+				return res.status(422).json({
+					message: "Unable to import file",
+					failures: result,
+				});
+			}
+
 			await createActivity({
 				userUUID: req.UUID!,
 				type: "Created Student Account",
@@ -205,7 +214,7 @@ router.post(
 				.type(
 					"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 				)
-				.send(generateExcel(result));
+				.send(generateExcel(result as StudentCreateReturn[]));
 		},
 	),
 );
