@@ -64,17 +64,19 @@ export async function generateRefreshToken(userID: string): Promise<string> {
 		.sign(ENCODED_REFRESH_SECRET);
 }
 
-export async function verifyAccessToken(token: string): Promise<TokenPayload> {
+export async function verifyAccessToken(
+	token: string,
+): Promise<TokenPayload | null> {
 	const { payload } = await jwtVerify(token, ENCODED_ACCESS_SECRET, {
 		algorithms: [JWT_ALGO],
 		issuer: JWT_ISSUER!,
 		audience: JWT_AUDIENCE!,
 		requiredClaims: ["sub", "iat", "exp"],
-		maxTokenAge: ACCESS_AGE
-	})
+		maxTokenAge: ACCESS_AGE,
+	});
 
 	if (typeof payload.sub !== "string") {
-		throw new Error("Invalid access token");
+		return null;
 	}
 
 	return payload as TokenPayload;
@@ -86,8 +88,8 @@ export async function verifyRefreshToken(token: string): Promise<TokenPayload> {
 		issuer: JWT_ISSUER!,
 		audience: JWT_AUDIENCE!,
 		requiredClaims: ["sub", "iat", "exp"],
-		maxTokenAge: REFRESH_AGE
-	})
+		maxTokenAge: REFRESH_AGE,
+	});
 
 	if (typeof payload.sub !== "string") {
 		throw new Error("Invalid access token");
