@@ -7,6 +7,7 @@ import { getAdminStatistics, getLatestActivity } from "../services/admin";
 import {
 	createStudent,
 	deleteStudent,
+	createStudents,
 	getAllStudent,
 	getStudent,
 	studentDetail,
@@ -28,11 +29,16 @@ import {
 	getCourse,
 	updateCourse,
 } from "../services/course";
-import { createExamSchedule, getAllExamSchedule, getExamSchedule, getPresentationSchedule, updateExamSchedule } from "../services/schedule";
+import {
+	createExamSchedule,
+	getAllExamSchedule,
+	getExamSchedule,
+	getPresentationSchedule,
+	updateExamSchedule,
+} from "../services/schedule";
 import { getAllUserActivity } from "../services/user";
 import { Hari } from "../../generated/prisma/enums";
 import { createActivity } from "../services/activity";
-import prisma from "../lib/prisma";
 
 const router = express.Router();
 
@@ -113,31 +119,34 @@ router.post("/student", async (req: Request, res: Response) => {
 	}
 });
 
-router.delete("/student", async (req: Request, res: Response)=>{
+router.delete("/student", async (req: Request, res: Response) => {
 	try {
 		const npm = req.query.npm as string;
-		const student = await getStudent({npm});
-		if(!student){
-			return res.status(404).json({message : "Student not found"})
+		const student = await getStudent({ npm });
+		if (!student) {
+			return res.status(404).json({ message: "Student not found" });
 		}
 		await deleteStudent(npm, student.UUID);
 
 		await createActivity({
-			userUUID : req.UUID!,
-			type : "Delete Student Account",
-			detail : `Deleted Student Account: \n-NPM: ${npm}`
-		})
+			userUUID: req.UUID!,
+			type: "Delete Student Account",
+			detail: `Deleted Student Account: \n-NPM: ${npm}`,
+		});
 
-		return res.status(200).json({message : "Student deleted"})
-	}catch {
-		return res.status(500).json({message : "Internal server error"})
+		return res.status(200).json({ message: "Student deleted" });
+	} catch {
+		return res.status(500).json({ message: "Internal server error" });
 	}
 });
 
-function createFileUploadEndpoint<Row>(
-	createFunction: (data: Row) => Promise<unknown>,
-	logType: string,
-	successMessage: string,
+function createFileUploadEndpoint<Type, ReturnType>(
+	createFunction: (data: Type[]) => Promise<ReturnType>,
+	successFunc: (
+		req: Request,
+		res: Response,
+		data: ReturnType,
+	) => Promise<unknown>,
 ) {
 	return async (req: Request, res: Response) => {
 		try {
@@ -149,7 +158,7 @@ function createFileUploadEndpoint<Row>(
 			const sheetName = workbook.SheetNames[0]!;
 			const worksheet = workbook.Sheets[sheetName]!;
 
-			const rows = XLSX.utils.sheet_to_json<Row>(worksheet, {
+			const rows = XLSX.utils.sheet_to_json<Type>(worksheet, {
 				defval: null,
 				raw: false,
 			});
@@ -158,31 +167,45 @@ function createFileUploadEndpoint<Row>(
 				return res.status(400).json({ message: "Uploaded empty file" });
 			}
 
-			await Promise.all(rows.map((d) => createFunction(d)));
+			const result = await createFunction(rows);
 
-			await createActivity({
-				userUUID: req.UUID!,
-				type: logType,
-				detail: `Created ${rows.length} new data`,
-			});
-
-			return res.status(200).json({
-				message: successMessage,
-				rowsCreated: rows.length,
-			});
+			return await successFunc(req, res, result);
 		} catch {
 			return res.status(500).json({ message: "Internal server error" });
 		}
 	};
 }
 
+function generateExcel<Type>(data: Type[]) {
+	const worksheet = XLSX.utils.json_to_sheet(data);
+	const workbook = XLSX.utils.book_new();
+	XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
+	return XLSX.write(workbook, {
+		type: "buffer",
+		bookType: "xlsx",
+	});
+}
+
 router.post(
 	"/student/import-file",
 	upload.single("file"),
 	createFileUploadEndpoint(
-		createStudent,
-		"Created Student Account",
-		"Imported student accounts",
+		createStudents,
+		async (req: Request, res: Response, result) => {
+			await createActivity({
+				userUUID: req.UUID!,
+				type: "Created Student Account",
+				detail: `Created ${result.length} new data`,
+			});
+
+			return res
+				.status(200)
+				.attachment("student-accounts.xlsx")
+				.type(
+					"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+				)
+				.send(generateExcel(result));
+		},
 	),
 );
 
@@ -281,24 +304,24 @@ router.post("/lecturer", async (req: Request, res: Response) => {
 	}
 });
 
-router.delete("/lecturer", async (req: Request, res: Response)=>{
+router.delete("/lecturer", async (req: Request, res: Response) => {
 	try {
 		const nidn = req.query.nidn as string;
-		const lecturer = await getLecturer({nidn});
-		if(!lecturer){
-			return res.status(404).json({message : "Lecturer not found"})
+		const lecturer = await getLecturer({ nidn });
+		if (!lecturer) {
+			return res.status(404).json({ message: "Lecturer not found" });
 		}
 		await deleteLecturer(nidn, lecturer.UUID);
 
 		await createActivity({
-			userUUID : req.UUID!,
-			type : "Delete Lecturer Account",
-			detail : `Deleted Lecturer Account: \n-NIDN: ${nidn}`
-		})
+			userUUID: req.UUID!,
+			type: "Delete Lecturer Account",
+			detail: `Deleted Lecturer Account: \n-NIDN: ${nidn}`,
+		});
 
-		return res.status(200).json({message : "Lecturer deleted"})
-	}catch {
-		return res.status(500).json({message : "Internal server error"})
+		return res.status(200).json({ message: "Lecturer deleted" });
+	} catch {
+		return res.status(500).json({ message: "Internal server error" });
 	}
 });
 
@@ -347,15 +370,15 @@ router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 	}
 });
 
-router.post(
-	"/lecturer/import-file",
-	upload.single("file"),
-	createFileUploadEndpoint(
-		createLecturer,
-		"Created Lecturer Account",
-		"Imported lecturer accounts",
-	),
-);
+// router.post(
+// 	"/lecturer/import-file",
+// 	upload.single("file"),
+// 	createFileUploadEndpoint(
+// 		createLecturer,
+// 		"Created Lecturer Account",
+// 		"Imported lecturer accounts",
+// 	),
+// );
 
 // Course management
 
@@ -367,24 +390,24 @@ router.get("/courses", async (_req: Request, res: Response) => {
 	}
 });
 
-router.delete("/courses", async (req: Request, res: Response)=>{
+router.delete("/courses", async (req: Request, res: Response) => {
 	try {
 		const kode_mk = req.query.kode_mk as string;
 		const course = await getCourse(kode_mk);
-		if(!course){
-			return res.status(404).json({message : "Course not found"})
+		if (!course) {
+			return res.status(404).json({ message: "Course not found" });
 		}
 		await deleteCourse(kode_mk);
 
 		await createActivity({
-			userUUID : req.UUID!,
-			type : "Delete Course",
-			detail : `Deleted Course: \n-Kode_MK: ${kode_mk}`
-		})
+			userUUID: req.UUID!,
+			type: "Delete Course",
+			detail: `Deleted Course: \n-Kode_MK: ${kode_mk}`,
+		});
 
-		return res.status(200).json({message : "Course deleted"})
-	}catch {
-		return res.status(500).json({message : "Internal server error"})
+		return res.status(200).json({ message: "Course deleted" });
+	} catch {
+		return res.status(500).json({ message: "Internal server error" });
 	}
 });
 
@@ -520,12 +543,12 @@ router.get("/courses/:kodeMk", async (req: Request, res: Response) => {
 	}
 });
 
-router.post(
-	"/courses/import-file",
-	protect,
-	requireRole("admin"),
-	createFileUploadEndpoint(createCourse, "Created Course", "Imported courses"),
-);
+// router.post(
+// 	"/courses/import-file",
+// 	protect,
+// 	requireRole("admin"),
+// 	createFileUploadEndpoint(createCourse, "Created Course", "Imported courses"),
+// );
 
 router.get("/exam-schedule", async (_req: Request, res: Response) => {
 	return res.status(200).json(await getAllExamSchedule());
@@ -535,17 +558,31 @@ router.get("/exam-schedule/:examId", async (req: Request, res: Response) => {
 	const examId = Number(req.params.examId);
 	const data = await getExamSchedule(examId);
 
-	if (!data) return res.status(404).json({ message: "Exam schedule not found" });
+	if (!data)
+		return res.status(404).json({ message: "Exam schedule not found" });
 
 	return res.status(200).json(data);
 });
 
 router.post("/exam-schedule", async (req: Request, res: Response) => {
 	try {
-		const { kode_mk, id_ruangan, tanggal, jam_mulai, jam_selesai, nidnDosenPengawas } =
-			req.body ?? {};
+		const {
+			kode_mk,
+			id_ruangan,
+			tanggal,
+			jam_mulai,
+			jam_selesai,
+			nidnDosenPengawas,
+		} = req.body ?? {};
 
-		if (!kode_mk || !id_ruangan || !tanggal || !jam_mulai || !jam_selesai || !nidnDosenPengawas) {
+		if (
+			!kode_mk ||
+			!id_ruangan ||
+			!tanggal ||
+			!jam_mulai ||
+			!jam_selesai ||
+			!nidnDosenPengawas
+		) {
 			return res.status(400).json({ message: "Missing required fields" });
 		}
 
@@ -554,22 +591,38 @@ router.post("/exam-schedule", async (req: Request, res: Response) => {
 		const timeFormat = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 		if (
-			!Number.isSafeInteger(roomId) || roomId <= 0 ||
-			Number.isNaN(examDate.getTime()) || examDate.toISOString().slice(0, 10) !== tanggal ||
-			!timeFormat.test(jam_mulai) || !timeFormat.test(jam_selesai) ||
+			!Number.isSafeInteger(roomId) ||
+			roomId <= 0 ||
+			Number.isNaN(examDate.getTime()) ||
+			examDate.toISOString().slice(0, 10) !== tanggal ||
+			!timeFormat.test(jam_mulai) ||
+			!timeFormat.test(jam_selesai) ||
 			jam_mulai >= jam_selesai
 		) {
-			return res.status(400).json({ message: "Invalid room, date, or exam time" });
+			return res
+				.status(400)
+				.json({ message: "Invalid room, date, or exam time" });
 		}
 
-		const result = await createExamSchedule({ kode_mk, id_ruangan: roomId, tanggal: examDate, jam_mulai, jam_selesai, nidnDosenPengawas });
+		const result = await createExamSchedule({
+			kode_mk,
+			id_ruangan: roomId,
+			tanggal: examDate,
+			jam_mulai,
+			jam_selesai,
+			nidnDosenPengawas,
+		});
 
 		if (result.status == "conflict") {
-			return res.status(409).json({ message: "Room or supervisor already has an exam" });
+			return res
+				.status(409)
+				.json({ message: "Room or supervisor already has an exam" });
 		}
 
 		if (result.status == "saved") {
-			return res.status(500).json({ message: "Exam schedule could not be created" });
+			return res
+				.status(500)
+				.json({ message: "Exam schedule could not be created" });
 		}
 
 		await createActivity({
@@ -577,19 +630,31 @@ router.post("/exam-schedule", async (req: Request, res: Response) => {
 			type: "Created Exam Schedule",
 			detail: `Course: ${kode_mk}\nDate: ${tanggal}\nTime: ${jam_mulai}–${jam_selesai}`,
 		});
-
-	}catch {
-		return res.status(500).json({ message: "Internal server error" });	
+	} catch {
+		return res.status(500).json({ message: "Internal server error" });
 	}
-})
+});
 
 router.put("/exam-schedule/:examId", async (req: Request, res: Response) => {
 	try {
 		const examId = Number(req.params.examId);
-		const { kode_mk, id_ruangan, tanggal, jam_mulai, jam_selesai, nidnDosenPengawas } =
-			req.body ?? {};
+		const {
+			kode_mk,
+			id_ruangan,
+			tanggal,
+			jam_mulai,
+			jam_selesai,
+			nidnDosenPengawas,
+		} = req.body ?? {};
 
-		if (!kode_mk || !id_ruangan || !tanggal || !jam_mulai || !jam_selesai || !nidnDosenPengawas) {
+		if (
+			!kode_mk ||
+			!id_ruangan ||
+			!tanggal ||
+			!jam_mulai ||
+			!jam_selesai ||
+			!nidnDosenPengawas
+		) {
 			return res.status(400).json({ message: "Missing required fields" });
 		}
 
@@ -597,16 +662,27 @@ router.put("/exam-schedule/:examId", async (req: Request, res: Response) => {
 		const examDate = new Date(`${tanggal}T00:00:00Z`);
 		const timeFormat = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
-		if (!Number.isSafeInteger(examId) || examId <= 0 ||
-			!Number.isSafeInteger(roomId) || roomId <= 0) {
+		if (
+			!Number.isSafeInteger(examId) ||
+			examId <= 0 ||
+			!Number.isSafeInteger(roomId) ||
+			roomId <= 0
+		) {
 			return res.status(400).json({ message: "Invalid exam or room ID" });
 		}
 
-		if (Number.isNaN(examDate.getTime()) || examDate.toISOString().slice(0, 10) !== tanggal) {
+		if (
+			Number.isNaN(examDate.getTime()) ||
+			examDate.toISOString().slice(0, 10) !== tanggal
+		) {
 			return res.status(400).json({ message: "Invalid exam date" });
 		}
 
-		if (!timeFormat.test(jam_mulai) || !timeFormat.test(jam_selesai) || jam_mulai >= jam_selesai) {
+		if (
+			!timeFormat.test(jam_mulai) ||
+			!timeFormat.test(jam_selesai) ||
+			jam_mulai >= jam_selesai
+		) {
 			return res.status(400).json({ message: "Invalid exam time" });
 		}
 
@@ -624,7 +700,9 @@ router.put("/exam-schedule/:examId", async (req: Request, res: Response) => {
 		}
 
 		if (result.status === "conflict") {
-			return res.status(409).json({ message: "Room or supervisor already has an exam" });
+			return res
+				.status(409)
+				.json({ message: "Room or supervisor already has an exam" });
 		}
 
 		await createActivity({
@@ -639,12 +717,15 @@ router.put("/exam-schedule/:examId", async (req: Request, res: Response) => {
 	}
 });
 
-
-router.post(
-	"/exam-schedule/import-file",
-	upload.single("file"),
-	createFileUploadEndpoint(createExamSchedule, "Created Exam Schedule", "Imported exam schedules"),
-);
+// router.post(
+// 	"/exam-schedule/import-file",
+// 	upload.single("file"),
+// 	createFileUploadEndpoint(
+// 		createExamSchedule,
+// 		"Created Exam Schedule",
+// 		"Imported exam schedules",
+// 	),
+// );
 
 //halaman aktivitas pengguna
 router.get("/user-activity", async (_req: Request, res: Response) => {
