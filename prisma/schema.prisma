@@ -108,7 +108,8 @@ model Kelas {
 
 // ini status tugas besar isinya apa, dan jadi ato kaga
 enum statusTugasBesar{
-  Pendaftaran
+  PendaftaranTertutup
+  PendaftaranTerbuka
   Penjadwalan
   Presentasi
   Selesai
