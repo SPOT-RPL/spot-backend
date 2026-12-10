@@ -21,7 +21,7 @@ router.post("/login", async (req: Request, res: Response) => {
 
 	if (!user || !(await Bun.password.verify(password, user?.password))) {
 		return res.status(401).json({
-			message: `Invalid email or password: ${user?.password}`,
+			message: "Invalid email or password",
 		});
 	}
 
