@@ -264,9 +264,9 @@ export async function createStudents(
 	data: StudentCreateInput[],
 ): Promise<StudentCreateReturn[] | number[]> {
 	try {
-		return prisma.$transaction(async (tx) => {
+		return await prisma.$transaction(async (tx) => {
 			const failures: number[] = [];
-			const students: any[] = [];
+			const students: StudentCreateReturn[] = [];
 
 			let i = 2;
 			for (const d of data) {

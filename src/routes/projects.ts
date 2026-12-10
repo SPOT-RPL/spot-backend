@@ -170,6 +170,7 @@ router.delete(
 			if (result) {
 				createActivity({
 					userUUID: req.UUID!,
+
 					type: "Deleted Presentation Schedule",
 					detail: `Deleted group ${groupId}'s presentation schedule`,
 				});
