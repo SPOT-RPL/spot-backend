@@ -26,6 +26,7 @@ import {
 	statusPendaftaran,
 	statusTugasBesar,
 } from "../../generated/prisma/enums.ts";
+import { requireGroupAccess } from "../middleware/requireGroupAccess.ts";
 
 const router = express.Router();
 
@@ -141,7 +142,7 @@ router.put(
 
 router.get(
 	"/groups/:groupId/schedule",
-	requireRole("lecturer"),
+	requireGroupAccess,
 	async (req: Request, res: Response) => {
 		try {
 			const data = await getGroupSchedule(Number(req.params.groupId));
@@ -160,7 +161,8 @@ router.get(
 
 router.delete(
 	"/groups/:groupId/schedule",
-	requireProjectAccess,
+	requireRole("lecturer"),
+	requireGroupAccess,
 	async (req: Request, res: Response) => {
 		try {
 			const groupId = Number(req.params.groupId);
@@ -189,6 +191,7 @@ router.delete(
 router.put(
 	"/groups/:groupId",
 	requireRole("lecturer"),
+	requireGroupAccess,
 	async (req: Request, res: Response) => {
 		try {
 			const groupId = Number(req.params.groupId);

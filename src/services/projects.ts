@@ -491,3 +491,15 @@ export async function getProjectStudents(projectId: number) {
 		fullName: student.pengguna.nama_lengkap,
 	}));
 }
+
+export async function getProjectFromGroup(groupId: number) {
+	return prisma.tugasBesar.findFirst({
+		where: {
+			kelompok: {
+				some: {
+					id_kelompok: groupId,
+				},
+			},
+		},
+	});
+}
