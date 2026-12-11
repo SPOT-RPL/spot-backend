@@ -33,6 +33,7 @@ import {
 } from "../services/course";
 import {
 	createExamSchedule,
+	deleteExamSchedule,
 	getAllExamSchedule,
 	getExamSchedule,
 	getPresentationSchedule,
@@ -41,6 +42,7 @@ import {
 import { getAllUserActivity } from "../services/user";
 import { Hari } from "../../generated/prisma/enums";
 import { createActivity } from "../services/activity";
+import type { jadwalUjian } from "../../generated/prisma/client";
 
 const router = express.Router();
 
@@ -726,6 +728,30 @@ router.put("/exam-schedule/:examId", async (req: Request, res: Response) => {
 		return res.status(500).json({ message: "Internal server error" });
 	}
 });
+
+router.delete("/exam-schedule", async(req : Request, res : Response) =>{
+	try{
+		const examId = Number(req.query.examId);
+		if (!Number.isSafeInteger(examId) || examId <= 0){
+			return res.status(400).json({message : "Invalid exam"});
+		}
+
+		const exam = await getExamSchedule(examId);
+		if(!exam){
+			return res.status(404).json({message : "Exam schedule not found"});
+		}
+		
+		await deleteExamSchedule(examId);
+		await createActivity({
+			userUUID : req.UUID!,
+			type : "Delete Exam Schedule",
+			detail : `Deleted Exam Schedule: \n-Exam ID: ${examId}\n-Course: ${exam.kode_mk}`,
+		});
+		return res.status(200).json({message : "Exam schedule deleted"});
+	}catch {
+		return res.status(500).json({message : "Internal server Error"});
+	}
+})
 
 // router.post(
 // 	"/exam-schedule/import-file",
