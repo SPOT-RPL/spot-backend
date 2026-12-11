@@ -33,14 +33,17 @@ import {
 } from "../services/course";
 import {
 	createExamSchedule,
+	deleteExamSchedule,
 	getAllExamSchedule,
 	getExamSchedule,
+	getLecturerExamSchedule,
 	getPresentationSchedule,
 	updateExamSchedule,
 } from "../services/schedule";
-import { getAllUserActivity } from "../services/user";
+import { getAllUserActivity, getUser } from "../services/user";
 import { Hari } from "../../generated/prisma/enums";
 import { createActivity } from "../services/activity";
+import type { jadwalUjian } from "../../generated/prisma/client";
 
 const router = express.Router();
 
@@ -97,13 +100,13 @@ router.get("/student", async (_req: Request, res: Response) => {
 
 router.post("/student", async (req: Request, res: Response) => {
 	try {
-		const { npm, email, fullName } = req.body;
+		const { npm, email, fullName } = req.body ?? {};
 
 		if (!npm || !email || !fullName) {
 			return res.status(400).json({ message: "Missing required fields" });
 		}
 
-		if (await getStudent({ npm, email })) {
+		if ((await getStudent({ npm })) || (await getUser({ email }))) {
 			return res.status(409).json({ message: "Email or NPM already exist" });
 		}
 
@@ -241,7 +244,7 @@ router.get("/student/:npm", async (req: Request, res: Response) => {
 router.put("/student/:npm", async (req: Request, res: Response) => {
 	try {
 		const oldNpm = req.params.npm as string;
-		const { fullName, npm, email, status, idKelasDihapus } = req.body;
+		const { fullName, npm, email, status, idKelasDihapus } = req.body ?? {};
 
 		if (!fullName || !npm || !email || !status) {
 			return res.status(400).json({
@@ -255,6 +258,14 @@ router.put("/student/:npm", async (req: Request, res: Response) => {
 			return res.status(404).json({
 				message: "Student not found",
 			});
+		}
+
+		if (npm !== oldNpm && (await getStudent({ npm }))) {
+			return res.status(409).json({ message: "NPM already exist" });
+		}
+
+		if (email !== student.pengguna.email && (await getUser({ email }))) {
+			return res.status(409).json({ message: "Email already exist" });
 		}
 
 		const data = await updateStudent(
@@ -297,7 +308,7 @@ router.post("/lecturer", async (req: Request, res: Response) => {
 			return res.status(400).json({ message: "All fields is required" });
 		}
 
-		if (await getLecturer({ nidn })) {
+		if ((await getLecturer({ nidn })) || (await getUser({ email }))) {
 			return res.status(409).json({ message: "Email or NIDN already exists" });
 		}
 
@@ -317,10 +328,25 @@ router.post("/lecturer", async (req: Request, res: Response) => {
 router.delete("/lecturer", async (req: Request, res: Response) => {
 	try {
 		const nidn = req.query.nidn as string;
+		if (!nidn) {
+			return res.status(400).json({ message: "NIDN is required" })
+		}
+
 		const lecturer = await getLecturer({ nidn });
 		if (!lecturer) {
 			return res.status(404).json({ message: "Lecturer not found" });
 		}
+
+		const detail = await lecturerDetail(nidn);
+		if (detail && detail.kelas.length > 0) {
+			return res.status(409).json({ message: "Lecturer still has classes" });
+		}
+
+		const exams = await getLecturerExamSchedule(nidn);
+		if (exams.length > 0) {
+			return res.status(409).json({ message: "Lecturer still supervises exams" });
+		}
+
 		await deleteLecturer(nidn, lecturer.UUID);
 
 		await createActivity({
@@ -354,7 +380,7 @@ router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 	try {
 		const oldNidn = req.params.nidn as string;
 
-		const { fullName, nidn, email, status } = req.body;
+		const { fullName, nidn, email, status } = req.body ?? {};
 
 		if (!fullName || !nidn || !email || !status) {
 			return res.status(400).json({ message: "All fields are required" });
@@ -365,6 +391,15 @@ router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 		if (!dosen) {
 			return res.status(404).json({ message: "Lecturer not found" });
 		}
+
+		if (nidn !== oldNidn && (await getLecturer({ nidn }))) {
+			return res.status(409).json({ message: "NIDN already exist" });
+		}
+
+		if (email !== dosen.pengguna.email && (await getUser({ email }))) {
+			return res.status(409).json({ message: "Email already exist" });
+		}
+
 
 		const data = await updateLecturer(fullName, nidn, oldNidn, email, status);
 
@@ -727,6 +762,30 @@ router.put("/exam-schedule/:examId", async (req: Request, res: Response) => {
 	}
 });
 
+router.delete("/exam-schedule", async (req: Request, res: Response) => {
+	try {
+		const examId = Number(req.query.examId);
+		if (!Number.isSafeInteger(examId) || examId <= 0) {
+			return res.status(400).json({ message: "Invalid exam" });
+		}
+
+		const exam = await getExamSchedule(examId);
+		if (!exam) {
+			return res.status(404).json({ message: "Exam schedule not found" });
+		}
+
+		await deleteExamSchedule(examId);
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Delete Exam Schedule",
+			detail: `Deleted Exam Schedule: \n-Exam ID: ${examId}\n-Course: ${exam.kode_mk}`,
+		});
+		return res.status(200).json({ message: "Exam schedule deleted" });
+	} catch {
+		return res.status(500).json({ message: "Internal server Error" });
+	}
+})
+
 // router.post(
 // 	"/exam-schedule/import-file",
 // 	upload.single("file"),
@@ -748,12 +807,12 @@ router.get("/user-activity", async (_req: Request, res: Response) => {
 });
 
 //halaman Ganti Dosen Pengawas
-router.get("/lecturer-reports", async (req : Request, res : Response) =>{
+router.get("/lecturer-reports", async (req: Request, res: Response) => {
 	try {
 		const data = await getAllLecturerReports();
 		return res.status(200).json(data);
-	}catch {
-		return res.status(500).json({message : "Internal server error"})
+	} catch {
+		return res.status(500).json({ message: "Internal server error" })
 	}
 })
 
