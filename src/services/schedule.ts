@@ -343,11 +343,7 @@ export async function getGroupSchedule(groupId: number) {
 export async function getLecturerExamSchedule(nidn: string) {
 	return await prisma.jadwalUjian.findMany({
 		where: {
-			matakuliah: {
-				kelas: {
-					some: { nidn: nidn },
-				},
-			},
+			nidnDosenPengawas: nidn,
 		},
 		select: {
 			id_jadwalUjian: true,

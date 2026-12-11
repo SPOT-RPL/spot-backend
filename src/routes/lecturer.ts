@@ -106,12 +106,16 @@ router.post(
 	protect,
 	requireRole("lecturer"),
 	async (req: Request, res: Response) => {
+		if (!req.body) {
+			return res.status(400).json({ message: "Empty json body" });
+		}
+
 		try {
 			const { examId, nidnPengganti, deskripsi } = req.body;
 			const nidn = req.lecturer!.nidn;
 
 			if (!examId || !nidnPengganti || !deskripsi) {
-				return res.status(400).json({ message: "Missing fields" });
+				return res.status(400).json({ message: "Missing required fields" });
 			}
 
 			const exam = await getExamSchedule(Number(examId));
