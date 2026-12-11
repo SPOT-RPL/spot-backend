@@ -241,16 +241,18 @@ export async function createProject(input: ProjectCreateInput) {
 	});
 }
 
-export async function deleteProject(nidn : string, UUID : string){
+export async function deleteProject(nidn: string, UUID: string) {
 	const data = await prisma.$transaction([
 		prisma.aktivitas.deleteMany({
-			where : {
-				userId : UUID,
-			}
+			where: {
+				userId: UUID,
+			},
 		}),
-		prisma.lecturer.delete({where : {nidn}}),
-		prisma.pengguna.delete({where : {UUID}})
-	])
+		prisma.lecturer.delete({ where: { nidn } }),
+		prisma.pengguna.delete({ where: { UUID } }),
+	]);
+
+	return data;
 }
 
 export type ProjectUpdateInput = {
@@ -274,13 +276,14 @@ export async function updateProject(input: ProjectUpdateInput) {
 					id_kelompok: true,
 					_count: {
 						select: {
-							anggotaKelompok : true,
+							anggotaKelompok: true,
 						},
-					},jadwalPresentasi : {
-						select : {
-							id_jadwal : true,
-						}
-					}
+					},
+					jadwalPresentasi: {
+						select: {
+							id_jadwal: true,
+						},
+					},
 				},
 				orderBy: {
 					id_kelompok: "desc",
@@ -336,7 +339,7 @@ export async function updateProject(input: ProjectUpdateInput) {
 				pendaftaran_akhir: new Date(input.end),
 				jumlah_kel: input.groupAmount,
 				maksimal_kel: input.maxGroupSize,
-				statusPendaftaran: input.registrationStatus,
+				status_pendaftaran: input.registrationStatus,
 			},
 		});
 	});
