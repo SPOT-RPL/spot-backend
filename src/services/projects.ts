@@ -352,7 +352,7 @@ export async function updateProjectStatus(
 	return await prisma.tugasBesar.update({
 		where: { id_tubes: projectId },
 		data: {
-			statusPendaftaran: status,
+			status_tugas_besar: status,
 		},
 	});
 }
