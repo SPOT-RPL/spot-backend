@@ -442,6 +442,7 @@ export async function getStudentPresentationSchedule(npm: string) {
 			kelompok: {
 				select: {
 					id_tubes: true,
+					id_kelompok:true,
 					tugasBesar: {
 						select: {
 							pendaftaran_akhir: true,
