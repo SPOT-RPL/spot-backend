@@ -23,6 +23,7 @@ import {
 	getLecturer,
 	lecturerDetail,
 	updateLecturer,
+	updateLecturerReportStatus,
 	type LecturerCreateReturn,
 } from "../services/lecturer";
 import {
@@ -48,6 +49,7 @@ import { getAllUserActivity, getUser } from "../services/user";
 import { Hari } from "../../generated/prisma/enums";
 import { createActivity } from "../services/activity";
 import type { jadwalUjian } from "../../generated/prisma/client";
+import { report } from "node:process";
 
 const router = express.Router();
 
@@ -871,5 +873,40 @@ router.get("/lecturer-reports", async (req: Request, res: Response) => {
 		return res.status(500).json({ message: "Internal server error" })
 	}
 })
+
+router.put("/lecturer-reports/:reportId", async (req : Request, res : Response) =>{
+	try {
+		const reportId = Number(req.params.reportId);
+		const {statusLaporan} = req.body ?? {};
+
+		if (!Number.isSafeInteger(reportId) || reportId <= 0){
+			return res.status(400).json({messaage : "Invalid report Id"});
+		}
+
+		if (statusLaporan !== "Approved" && statusLaporan !== "Decline"){
+			return res.status(400).json({message : "Status must be Approved or Decline"});
+		} 
+
+		const result = await updateLecturerReportStatus(reportId, statusLaporan);
+
+		if(result === "not_found"){
+			return res.status(404).json({message : "report not found"});
+		}
+
+		if(result === "conflict"){
+			return res.status(404).json({message : "replacement lecturer already has an exam in that time"});
+		}
+
+		await createActivity({
+			userUUID : req.UUID!,
+			type : "Updated Lecturer Report",
+			detail : `Report ID ${report}\nStatus : ${statusLaporan}`
+		})
+
+		return res.status(200).json({message : "Report updated"});
+	}catch {
+		return res.status(500).json({message : "Internal server"})
+	}
+});
 
 export default router;

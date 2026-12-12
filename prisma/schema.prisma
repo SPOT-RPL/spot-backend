@@ -243,11 +243,17 @@ model RefreshToken {
   @@index([userUUID])
 }
 
+enum statusLaporan {
+  Approved
+  Decline 
+}
 model LecturerReport {
   id_report Int @id @default(autoincrement())
   nidn String @db.Char(10)
   id_jadwalUjian Int
   nidnPengganti String @db.Char(10)
+  deskripsi String @default("")
+  statusLaporan statusLaporan?
 
   pelapor   Lecturer    @relation("LecturerReportPelapor", fields: [nidn], references: [nidn], onDelete: Restrict)
   pengganti Lecturer    @relation("LecturerReportPengganti", fields: [nidnPengganti], references: [nidn], onDelete: Restrict)

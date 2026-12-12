@@ -1,7 +1,7 @@
 import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
 import { createUser } from "./user";
-import type { Lecturer, Pengguna, StatusPengguna } from "../../generated/prisma/client";
+import type { Lecturer, Pengguna, statusLaporan, StatusPengguna } from "../../generated/prisma/client";
 import type { TransactionClient } from "../../generated/prisma/internal/prismaNamespace";
 import type { PrismaClient } from "@prisma/client/extension";
 
@@ -101,9 +101,9 @@ export async function createLecturer(
 		});
 
 		user.password = password;
-		return{lecturer, user};
+		return { lecturer, user };
 	};
-	const result = await(tx ? createFunc(tx) : prisma.$transaction(createFunc));
+	const result = await (tx ? createFunc(tx) : prisma.$transaction(createFunc));
 
 	return {
 		...result.lecturer,
@@ -181,10 +181,9 @@ export async function getLecturerStatistics(nidn: string) {
 
 		prisma.jadwalPresentasi.count({
 			where: {
-				tanggal: { gte: today },
 				kelompok: {
 					tugasBesar: {
-						kelas: { nidn: nidn },
+						kelas: { nidn: nidn}, 
 					},
 				},
 			},
@@ -325,12 +324,14 @@ export async function createLecturerReport(input: {
 	nidn: string;
 	examId: number;
 	nidnPengganti: string;
+	description : string;
 }) {
 	const data = await prisma.lecturerReport.create({
 		data: {
 			nidn: input.nidn,
 			id_jadwalUjian: input.examId,
 			nidnPengganti: input.nidnPengganti,
+			deskripsi : input.description,
 		},
 	});
 	return data;
@@ -347,4 +348,51 @@ export async function getAllLecturerReports() {
 	});
 
 	return data;
+}
+
+export async function isSupervisorBusy(
+	nidn: string,
+	exam: { id_jadwalUjian: number; tanggal: Date; jam_mulai: string; jam_selesai: string },
+	client: TransactionClient | PrismaClient = prisma,
+) {
+	const clash = await client.jadwalUjian.findFirst({
+		where: {
+			id_jadwalUjian: { not: exam.id_jadwalUjian },
+			nidnDosenPengawas: nidn,
+			tanggal: exam.tanggal,
+			jam_mulai: { lt: exam.jam_selesai },
+			jam_selesai: { gt: exam.jam_mulai },
+		},
+		select: { id_jadwalUjian: true },
+	});
+
+	return clash !== null;
+}
+
+export async function updateLecturerReportStatus(reportId: number, status: statusLaporan) {
+	const report = await prisma.lecturerReport.findUnique({
+		where: {
+			id_report: reportId,
+		}, include: {
+			ujian: true,
+		}
+	});
+
+	if (!report) return "not_found";
+
+	if (status === "Approved") {
+		if (await isSupervisorBusy(report.nidnPengganti, report.ujian)) {
+			return "conflict";
+		}
+		await prisma.jadwalUjian.update({
+			where: { id_jadwalUjian: report.id_jadwalUjian },
+			data: { nidnDosenPengawas: report.nidnPengganti },
+		});
+	}
+	await prisma.lecturerReport.update({
+		where : {id_report : reportId},
+		data : {statusLaporan : status},
+	})
+
+	return "updated";
 }
