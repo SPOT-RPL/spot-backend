@@ -181,10 +181,9 @@ export async function getLecturerStatistics(nidn: string) {
 
 		prisma.jadwalPresentasi.count({
 			where: {
-				tanggal: { gte: today },
 				kelompok: {
 					tugasBesar: {
-						kelas: { nidn: nidn },
+						kelas: { nidn: nidn}, 
 					},
 				},
 			},
@@ -325,12 +324,14 @@ export async function createLecturerReport(input: {
 	nidn: string;
 	examId: number;
 	nidnPengganti: string;
+	description : string;
 }) {
 	const data = await prisma.lecturerReport.create({
 		data: {
 			nidn: input.nidn,
 			id_jadwalUjian: input.examId,
 			nidnPengganti: input.nidnPengganti,
+			deskripsi : input.description,
 		},
 	});
 	return data;

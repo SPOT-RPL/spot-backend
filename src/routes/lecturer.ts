@@ -17,6 +17,8 @@ import {
 } from "../services/schedule";
 import { requireRole } from "../middleware/requireRole";
 import { createActivity } from "../services/activity";
+import { deleteProject, getProject } from "../services/projects";
+import { requireProjectAccess } from "../middleware/requireProjectAccess";
 
 const router = express.Router();
 
@@ -140,6 +142,7 @@ router.post(
 				nidn,
 				examId: Number(examId),
 				nidnPengganti,
+				description : deskripsi,
 			});
 
 			await createActivity({
@@ -184,6 +187,37 @@ router.get(
 		}
 	},
 );
+
+router.delete(
+	"/:projectId",
+	protect,
+	requireRole("lecturer"),
+	requireProjectAccess,
+	async (req: Request, res: Response) => {
+		try {
+			const projectId = Number(req.params.projectId);
+			const project = await getProject(projectId);
+
+			if (!project) {
+				return res.status(404).json({ message: "Project not found" });
+			}
+
+			const projectString = `${project.kelas.matakuliah.nama_mk} ${project.kelas.nama_kelas}`;
+
+			await deleteProject(projectId);
+
+			await createActivity({
+				userUUID: req.UUID!,
+				type: "Deleted Project",
+				detail: `Deleted project for ${projectString}`,
+			});
+
+			return res.status(200).json({ message: "Project deleted" });
+		}catch {
+			return res.status(500).json({message : "Internal server error"});
+		}
+	}
+)
 
 //manajemen jadwal kuliah
 
