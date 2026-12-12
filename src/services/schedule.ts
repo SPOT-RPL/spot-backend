@@ -445,7 +445,8 @@ export async function getStudentPresentationSchedule(npm: string) {
 					tugasBesar: {
 						select: {
 							pendaftaran_akhir: true,
-							statusPendaftaran: true,
+							status_tugas_besar:true,
+							status_pendaftaran: true,
 							kelas: {
 								select: {
 									nama_kelas: true,
