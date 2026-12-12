@@ -1,4 +1,7 @@
+import type { PrismaClient } from "@prisma/client/extension";
+import type { Matakuliah } from "../../generated/prisma/client";
 import type { Hari } from "../../generated/prisma/enums";
+import type { TransactionClient } from "../../generated/prisma/internal/prismaNamespace";
 import prisma from "../lib/prisma";
 
 export type createCourseInput = {
@@ -14,14 +17,17 @@ export type createCourseInput = {
 	}[];
 };
 
-export async function getCourse(kode_mk : string) {
-	return prisma.matakuliah.findUnique({where : {kode_mk}});
+export async function getCourse(kode_mk: string) {
+	return prisma.matakuliah.findUnique({ where: { kode_mk } });
 }
 
-export async function createCourse(input: createCourseInput) {
+export async function createCourse(
+	input: createCourseInput,
+	tx: TransactionClient | PrismaClient = prisma,
+) {
 	const { kode_mk, nama_mk, nama_kelas, nidn, jadwalKuliah } = input;
 
-	return prisma.matakuliah.create({
+	return tx.matakuliah.create({
 		data: {
 			kode_mk,
 			nama_mk,
@@ -39,6 +45,77 @@ export async function createCourse(input: createCourseInput) {
 			kelas: { include: { jadwalKuliah: true } },
 		},
 	});
+}
+
+export type CourseCreateReturn = Matakuliah;
+
+export class CourseImportError extends Error {
+	public failures: number[];
+
+	constructor(failures: number[]) {
+		super("Course import failed");
+
+		this.name = "CourseImportError";
+		this.failures = failures;
+	}
+}
+
+export type CourseImportInput = {
+	kode_mk: string;
+	nama_mk: string;
+	nama_kelas: string;
+	nidn: string;
+	hari: Hari;
+	jam_mulai: string;
+	jam_akhir: string;
+	id_ruangan: string;
+};
+
+
+export async function createCourses(
+	data: CourseImportInput[],
+): Promise<CourseCreateReturn[] | number[]> {
+	try {
+		return await prisma.$transaction(async (tx) => {
+			const failures: number[] = [];
+			const courses: CourseCreateReturn[] = [];
+
+			let i = 2;
+			for (const d of data) {
+				try {
+					await tx.$executeRaw`SAVEPOINT course_file_import`;
+					courses.push(await createCourse({
+						kode_mk: d.kode_mk,
+						nama_mk: d.nama_mk,
+						nama_kelas: d.nama_kelas,
+						nidn: d.nidn,
+						jadwalKuliah: [{
+							hari: d.hari,
+							jam_mulai: d.jam_mulai,
+							jam_akhir: d.jam_akhir,
+							id_ruangan: Number(d.id_ruangan),
+						},
+						],
+					}, tx));
+					await tx.$executeRaw`RELEASE SAVEPOINT course_file_import`
+				} catch (error) {
+					failures.push(i);
+					await tx.$executeRaw`ROLLBACK TO SAVEPOINT course_file_import`;
+					await tx.$executeRaw`RELEASE SAVEPOINT course_file_import`;
+				}
+				i++;
+			}
+			if (failures.length !== 0){
+				throw new CourseImportError(failures);
+			}
+			return courses;
+		})
+	}catch (error) {
+		if(error instanceof CourseImportError){
+			return error.failures;
+		}
+		throw error;
+	}
 }
 
 export async function getAllCourse() {
@@ -67,7 +144,7 @@ export async function getAllCourse() {
 							jam_akhir: true,
 							ruangan: {
 								select: {
-									id_ruangan : true,
+									id_ruangan: true,
 									nama_ruangan: true,
 								},
 							},
@@ -79,9 +156,9 @@ export async function getAllCourse() {
 	});
 }
 
-export async function deleteCourse(kode_mk : string){
+export async function deleteCourse(kode_mk: string) {
 	const data = await prisma.matakuliah.delete({
-		where : {kode_mk}
+		where: { kode_mk }
 	})
 	return data;
 }

@@ -1,7 +1,9 @@
 import prisma from "../lib/prisma";
 import { randomInt } from "node:crypto";
 import { createUser } from "./user";
-import type { Lecturer, StatusPengguna } from "../../generated/prisma/client";
+import type { Lecturer, Pengguna, StatusPengguna } from "../../generated/prisma/client";
+import type { TransactionClient } from "../../generated/prisma/internal/prismaNamespace";
+import type { PrismaClient } from "@prisma/client/extension";
 
 export type LecturerFilter = {
 	nidn?: string;
@@ -53,42 +55,108 @@ export async function isLecturerManages(nidn: string, projectId: number) {
 	return project !== null;
 }
 
-export type LecturerCreateInput = {
-	nidn: string;
-	email: string;
-	fullName: string;
-};
-export async function createLecturer(data: LecturerCreateInput) {
-	const { nidn, email, fullName } = data;
-
+export async function generateLecturerPassword(nidn: string) {
 	const chars =
 		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
 	const generatedSuffix = Array.from(
 		{ length: 4 },
 		() => chars[randomInt(chars.length)],
 	).join("");
-	const generatedPassword = `${nidn}${generatedSuffix}`;
 
-	const user = await createUser({
-		email,
-		password: generatedPassword,
-		fullName,
-		role: "Lecturer",
-	});
+	return `${nidn}${generatedSuffix}`;
+}
 
-	const lecturer = await prisma.lecturer.create({
-		data: {
-			nidn,
-			UUID: user.UUID,
-		},
-	});
+export type LecturerCreateInput = {
+	nidn: string;
+	email: string;
+	fullName: string;
+};
 
-	user.password = generatedPassword;
+export type LecturerCreateReturn = Pengguna & Lecturer;
+
+export async function createLecturer(
+	data: LecturerCreateInput,
+	tx?: TransactionClient,
+): Promise<LecturerCreateReturn> {
+	const { nidn, email, fullName } = data;
+
+	const password = await generateLecturerPassword(nidn);
+
+	const createFunc = async (tx: TransactionClient | PrismaClient) => {
+		const user = await createUser(
+			{
+				email,
+				password,
+				fullName,
+				role: "Lecturer",
+			},
+			tx
+		);
+
+		const lecturer = await tx.lecturer.create({
+			data: {
+				nidn,
+				UUID: user.UUID,
+			},
+		});
+
+		user.password = password;
+		return{lecturer, user};
+	};
+	const result = await(tx ? createFunc(tx) : prisma.$transaction(createFunc));
 
 	return {
-		...lecturer,
-		...user,
+		...result.lecturer,
+		...result.user,
 	};
+}
+
+export class LecturerImportError extends Error {
+	public failures: number[];
+
+	constructor(failures: number[]) {
+		super("Lecturer import failed");
+
+		this.name = "LecturerImportError";
+		this.failures = failures;
+	}
+}
+
+export async function createLecturers(
+	data: LecturerCreateInput[],
+): Promise<LecturerCreateReturn[] | number[]> {
+	try {
+		return await prisma.$transaction(async (tx) => {
+			const failures: number[] = [];
+			const lecturers: LecturerCreateReturn[] = [];
+
+			let i = 2;
+			for (const d of data) {
+				try {
+					await tx.$executeRaw`SAVEPOINT lecturer_file_import`;
+					lecturers.push(await createLecturer(d, tx));
+					await tx.$executeRaw`RELEASE SAVEPOINT lecturer_file_import`;
+				} catch (error) {
+					failures.push(i);
+					await tx.$executeRaw`ROLLBACK TO SAVEPOINT lecturer_file_import`;
+					await tx.$executeRaw`RELEASE SAVEPOINT lecturer_file_import`;
+				}
+				i++;
+			}
+
+			if (failures.length !== 0) {
+				throw new LecturerImportError(failures);
+			}
+
+			return lecturers;
+		})
+	} catch (error) {
+		if (error instanceof LecturerImportError) {
+			return error.failures;
+		}
+
+		throw error;
+	}
 }
 
 export async function getLecturerStatistics(nidn: string) {

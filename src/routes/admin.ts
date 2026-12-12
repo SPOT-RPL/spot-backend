@@ -16,16 +16,19 @@ import {
 } from "../services/student";
 import {
 	createLecturer,
+	createLecturers,
 	deleteLecturer,
 	getAllLecturer,
 	getAllLecturerReports,
 	getLecturer,
 	lecturerDetail,
 	updateLecturer,
+	type LecturerCreateReturn,
 } from "../services/lecturer";
 import {
 	courseDetail,
 	createCourse,
+	createCourses,
 	deleteCourse,
 	getAllCourse,
 	getCourse,
@@ -33,6 +36,7 @@ import {
 } from "../services/course";
 import {
 	createExamSchedule,
+	createExamSchedules,
 	deleteExamSchedule,
 	getAllExamSchedule,
 	getExamSchedule,
@@ -415,15 +419,35 @@ router.put("/lecturer/:nidn", async (req: Request, res: Response) => {
 	}
 });
 
-// router.post(
-// 	"/lecturer/import-file",
-// 	upload.single("file"),
-// 	createFileUploadEndpoint(
-// 		createLecturer,
-// 		"Created Lecturer Account",
-// 		"Imported lecturer accounts",
-// 	),
-// );
+router.post(
+	"/lecturer/import-file",
+	upload.single("file"),
+	createFileUploadEndpoint(
+		createLecturers,
+		async (req: Request, res: Response, result) => {
+			if (typeof result[0] === "number") {
+				return res.status(422).json({
+					message: "Unable to import file",
+					failures: result,
+				});
+			}
+
+			await createActivity({
+				userUUID: req.UUID!,
+				type: "Created Lecturer Account",
+				detail: `Created ${result.length} new data`,
+			});
+
+			return res
+				.status(200)
+				.attachment("lecturer-accounts.xlsx")
+				.type(
+					"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+				)
+				.send(generateExcel(result as LecturerCreateReturn[]));
+		},
+	),
+);
 
 // Course management
 
@@ -485,6 +509,7 @@ router.post("/courses", async (req: Request, res: Response) => {
 			nama_kelas: className,
 			nidn,
 			jadwalKuliah,
+			
 		});
 
 		await createActivity({
@@ -588,12 +613,29 @@ router.get("/courses/:kodeMk", async (req: Request, res: Response) => {
 	}
 });
 
-// router.post(
-// 	"/courses/import-file",
-// 	protect,
-// 	requireRole("admin"),
-// 	createFileUploadEndpoint(createCourse, "Created Course", "Imported courses"),
-// );
+router.post(
+	"/courses/import-file",
+	upload.single("file"),
+	createFileUploadEndpoint(
+		createCourses,
+		async (req: Request, res: Response, result) => {
+			if (typeof result[0] === "number") {
+				return res.status(422).json({
+					message: "Unable to import file",
+					failures: result,
+				});
+			}
+
+			await createActivity({
+				userUUID: req.UUID!,
+				type: "Created Course",
+				detail: `Created ${result.length} new data`,
+			});
+
+			return res.status(201).json(result);
+		},
+	),
+);
 
 router.get("/exam-schedule", async (_req: Request, res: Response) => {
 	return res.status(200).json(await getAllExamSchedule());
@@ -786,15 +828,29 @@ router.delete("/exam-schedule", async (req: Request, res: Response) => {
 	}
 })
 
-// router.post(
-// 	"/exam-schedule/import-file",
-// 	upload.single("file"),
-// 	createFileUploadEndpoint(
-// 		createExamSchedule,
-// 		"Created Exam Schedule",
-// 		"Imported exam schedules",
-// 	),
-// );
+router.post(
+	"/exam-schedule/import-file",
+	upload.single("file"),
+	createFileUploadEndpoint(
+		createExamSchedules,
+		async (req: Request, res: Response, result) => {
+			if (typeof result[0] === "number") {
+				return res.status(422).json({
+					message: "Unable to import file",
+					failures: result,
+				});
+			}
+
+			await createActivity({
+				userUUID: req.UUID!,
+				type: "Created Exam Schedule",
+				detail: `Created ${result.length} new data`,
+			});
+
+			return res.status(201).json(result);
+		},
+	),
+);
 
 //halaman aktivitas pengguna
 router.get("/user-activity", async (_req: Request, res: Response) => {
