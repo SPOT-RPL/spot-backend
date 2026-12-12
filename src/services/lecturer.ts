@@ -325,12 +325,14 @@ export async function createLecturerReport(input: {
 	nidn: string;
 	examId: number;
 	nidnPengganti: string;
+	description : string;
 }) {
 	const data = await prisma.lecturerReport.create({
 		data: {
 			nidn: input.nidn,
 			id_jadwalUjian: input.examId,
 			nidnPengganti: input.nidnPengganti,
+			deskripsi : input.description,
 		},
 	});
 	return data;
