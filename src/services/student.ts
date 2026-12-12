@@ -145,7 +145,8 @@ export async function getStudentProjects(npm: string) {
 			id_tubes: true,
 			deskripsi: true,
 			pendaftaran_akhir: true,
-			statusPendaftaran: true,
+			status_tugas_besar: true,
+			status_pendaftaran:true,
 			kelas: {
 				include: {
 					matakuliah: true,
