@@ -241,16 +241,10 @@ export async function createProject(input: ProjectCreateInput) {
 	});
 }
 
-export async function deleteProject(nidn: string, UUID: string) {
-	const data = await prisma.$transaction([
-		prisma.aktivitas.deleteMany({
-			where: {
-				userId: UUID,
-			},
-		}),
-		prisma.lecturer.delete({ where: { nidn } }),
-		prisma.pengguna.delete({ where: { UUID } }),
-	]);
+export async function deleteProject(projectId : number) {
+	const data = await prisma.tugasBesar.delete({
+		where : {id_tubes : projectId},
+	})
 
 	return data;
 }

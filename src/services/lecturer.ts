@@ -181,10 +181,9 @@ export async function getLecturerStatistics(nidn: string) {
 
 		prisma.jadwalPresentasi.count({
 			where: {
-				tanggal: { gte: today },
 				kelompok: {
 					tugasBesar: {
-						kelas: { nidn: nidn },
+						kelas: { nidn: nidn}, 
 					},
 				},
 			},
