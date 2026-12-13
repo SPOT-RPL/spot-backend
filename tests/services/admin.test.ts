@@ -12,7 +12,7 @@ beforeEach(() => {
 	prismaMock.student.update.mockReset();
 });
 
-describe("editStudent()", () => {
+describe("updateStudent()", () => {
 	const namaLengkap = "John Smith";
 	const npmBaru = "6182401001";
 	const npmLama = "6182401002";
@@ -121,7 +121,7 @@ describe("editStudent()", () => {
 			new Error("Deletion failed"),
 		);
 
-		expect(
+		await expect(
 			updateStudent(
 				namaLengkap,
 				npmBaru,
