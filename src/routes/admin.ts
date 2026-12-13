@@ -708,7 +708,7 @@ router.post("/exam-schedule", async (req: Request, res: Response) => {
 				.json({ message: "Room or supervisor already has an exam" });
 		}
 
-		if (result.status == "saved") {
+		if (result.status !== "saved") {
 			return res
 				.status(500)
 				.json({ message: "Exam schedule could not be created" });
@@ -719,6 +719,8 @@ router.post("/exam-schedule", async (req: Request, res: Response) => {
 			type: "Created Exam Schedule",
 			detail: `Course: ${kode_mk}\nDate: ${tanggal}\nTime: ${jam_mulai}–${jam_selesai}`,
 		});
+
+		return res.status(200).json(result.data	)
 	} catch {
 		return res.status(500).json({ message: "Internal server error" });
 	}
@@ -900,7 +902,7 @@ router.put("/lecturer-reports/:reportId", async (req : Request, res : Response) 
 		await createActivity({
 			userUUID : req.UUID!,
 			type : "Updated Lecturer Report",
-			detail : `Report ID ${report}\nStatus : ${statusLaporan}`
+			detail : `Report ID ${reportId}\nStatus : ${statusLaporan}`
 		})
 
 		return res.status(200).json({message : "Report updated"});
