@@ -13,7 +13,8 @@ export async function getPresentationSchedule() {
 				select: {
 					tugasBesar: {
 						select: {
-							statusPendaftaran: true,
+							status_pendaftaran: true,
+							status_tugas_besar:true,
 							kelas: {
 								select: {
 									nama_kelas: true,
