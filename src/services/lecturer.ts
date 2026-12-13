@@ -184,6 +184,7 @@ export async function getLecturerStatistics(nidn: string) {
 				kelompok: {
 					tugasBesar: {
 						kelas: { nidn: nidn}, 
+						status_tugas_besar : {in :["Penjadwalan", "Presentasi"]}
 					},
 				},
 			},
@@ -395,4 +396,49 @@ export async function updateLecturerReportStatus(reportId: number, status: statu
 	})
 
 	return "updated";
+}
+
+export async function getLecturerPresentation(nidn : string){
+	return await prisma.jadwalPresentasi.findMany({
+		where : {
+			kelompok : {
+				tugasBesar : {
+					kelas : {nidn : nidn},
+				},
+			},
+		}, select : {
+			id_jadwal : true,
+			id_ruangan : true,
+			id_kelompok : true,
+			tanggal : true,
+			jam_mulai : true,
+			jam_selesai : true,
+			timestamp : true,
+			ruangan : {
+				select : {
+					id_ruangan : true,
+					nama_ruangan : true,
+				}
+			},
+			kelompok : {
+				select : {
+					id_kelompok : true,
+					tugasBesar : {
+						select : {
+							kelas : {
+								select : {
+									matakuliah : {
+										select : {
+											kode_mk : true,
+											nama_mk : true,
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+		},orderBy :[{tanggal : "asc"}, {jam_mulai : "asc"}],
+	});
 }
