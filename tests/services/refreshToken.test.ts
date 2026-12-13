@@ -107,7 +107,7 @@ describe("findActiveRefreshToken", () => {
 
 		expect(prismaMock.refreshToken.findUnique).toHaveBeenCalledTimes(1);
 
-		const query = prismaMock.refreshToken.findUnique.mock.calls[0][0];
+		const query = prismaMock.refreshToken.findUnique.mock.calls[0]![0];
 
 		expect(query.where.tokenHash).toBe(tokenHash);
 		expect(query.where.expiresAt.gt).toBeInstanceOf(Date);
@@ -129,7 +129,7 @@ describe("findActiveRefreshToken", () => {
 
 		await findActiveRefreshToken(refreshToken);
 
-		const query = prismaMock.refreshToken.findUnique.mock.calls[0][0];
+		const query = prismaMock.refreshToken.findUnique.mock.calls[0]![0];
 
 		expect(query.where.tokenHash).toBe(
 			Bun.CryptoHasher.hash("sha256", refreshToken, "hex"),
