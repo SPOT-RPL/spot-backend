@@ -109,7 +109,7 @@ export async function createCourses(
 				throw new CourseImportError(failures);
 			}
 			return courses;
-		})
+		}, { timeout: 60000 })
 	}catch (error) {
 		if(error instanceof CourseImportError){
 			return error.failures;
