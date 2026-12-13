@@ -149,7 +149,7 @@ export async function createLecturers(
 			}
 
 			return lecturers;
-		})
+		}, { timeout: 60000 })
 	} catch (error) {
 		if (error instanceof LecturerImportError) {
 			return error.failures;

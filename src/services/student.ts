@@ -282,7 +282,7 @@ export async function createStudents(
 			}
 
 			return students;
-		});
+		}, { timeout: 60000 });
 	} catch (error) {
 		if (error instanceof StudentImportError) {
 			return error.failures;

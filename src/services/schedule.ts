@@ -546,7 +546,7 @@ async function saveExamSchedule(
 
 			return { status: "saved", data } as const;
 		},
-		{ isolationLevel: "Serializable" },
+		{ isolationLevel: "Serializable", timeout: 10000 },
 	);
 }
 
@@ -576,7 +576,7 @@ export async function createExamSchedule(
 
 	return tx
 		? createFunc(tx)
-		: prisma.$transaction(createFunc, { isolationLevel: "Serializable" });
+		: prisma.$transaction(createFunc, { isolationLevel: "Serializable", timeout: 10000 });
 }
 
 export type ExamScheduleImportInput = {
@@ -646,6 +646,7 @@ export async function createExamSchedules(
 
 				return exams;
 			},
+			{ timeout: 30000 },
 		);
 	} catch (error) {
 		if (error instanceof ExamScheduleImportError) {

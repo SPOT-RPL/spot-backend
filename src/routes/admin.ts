@@ -50,6 +50,7 @@ import { Hari } from "../../generated/prisma/enums";
 import { createActivity } from "../services/activity";
 import type { jadwalUjian } from "../../generated/prisma/client";
 import { report } from "node:process";
+import { getRooms } from "../services/rooms";
 
 const router = express.Router();
 
@@ -910,5 +911,13 @@ router.put("/lecturer-reports/:reportId", async (req : Request, res : Response) 
 		return res.status(500).json({message : "Internal server"})
 	}
 });
+
+router.get("/rooms", async (_req: Request, res: Response) => {
+  try {
+    return res.status(200).json(await getRooms())
+  } catch {
+    return res.status(500).json({ message: "Internal server error"})
+  }
+})
 
 export default router;
