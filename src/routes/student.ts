@@ -82,35 +82,11 @@ router.put("/group/:groupId", async (req: Request, res: Response) => {
 		if (!membership) {
 			return res.status(404).json({ message: "Group not found" });
 		}
-
-		return res.status(200).json(membership);
-	} catch (error) {
-		if (
-			error instanceof Error &&
-			(error.message === "Group is full" ||
-				error.message === "Registration is closed")
-		) {
-			return res.status(409).json({ message: error.message });
-		}
-
-		return res.status(500).json({ message: "Internal server error" });
-	}
-});
-
-router.put("/group/:groupId", async (req: Request, res: Response) => {
-	const groupId = Number(req.params.groupId);
-
-	if (!Number.isSafeInteger(groupId) || groupId <= 0) {
-		return res.status(400).json({ message: "Invalid group ID" });
-	}
-
-	try {
-		const membership = await setStudentProjectGroup(req.student!.npm, groupId);
-
-		if (!membership) {
-			return res.status(404).json({ message: "Group not found" });
-		}
-
+		await createActivity({
+			userUUID: req.UUID!,
+			type: "Joined Project Group",
+			detail: `Bergabung ke kelompok dengan ID ${groupId}`,
+		});
 		return res.status(200).json(membership);
 	} catch (error) {
 		if (
@@ -130,8 +106,8 @@ router.post("/group/:groupId", async (req: Request, res: Response) => {
 		await joinProjectGroup(req.student!.npm, Number(req.params.groupId));
 		await createActivity({
 			userUUID: req.UUID!,
-			type: "Updated profile",
-			detail: "Updated course taken",
+			type: "Joined Project Group",
+			detail: `Join Project Group ${req.params.groupId}`,
 		});
 		return res.sendStatus(201);
 	} catch {
