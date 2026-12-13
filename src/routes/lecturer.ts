@@ -7,6 +7,7 @@ import {
 	createLecturerReport,
 	getLecturer,
 	getAllLecturer,
+	getLecturerPresentation,
 } from "../services/lecturer";
 import { getUserActivities } from "../services/user";
 import {
@@ -218,6 +219,15 @@ router.delete(
 		}
 	}
 )
+
+router.get("/presentation-schedule", protect, requireRole("lecturer"), async(req : Request, res : Response) =>{
+	try {
+		const nidn = req.lecturer!.nidn;
+		return res.status(200).json(await getLecturerPresentation(nidn));
+	}catch {
+		return res.status(500).json({message : "Internal server error"});
+	}
+});
 
 //manajemen jadwal kuliah
 
