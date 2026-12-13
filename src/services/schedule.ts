@@ -367,7 +367,13 @@ export async function getLecturerExamSchedule(nidn: string) {
 				select: {
 					nama_ruangan: true,
 				},
-			},
+			},lecturerReport : {
+				where : {nidn : nidn},
+				select : {
+					id_report : true,
+					statusLaporan : true,
+				}
+			}
 		},
 		orderBy: [{ tanggal: "asc" }, { jam_mulai: "asc" }],
 	});
