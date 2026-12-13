@@ -58,10 +58,10 @@ describe("createUser()", () => {
 		const result = await createUser(
 			{
 				email: "john@example.com",
-				nama_lengkap: "John Smith"
-			},
-			"john",
-			"Student"
+				password : "john",
+				fullName: "John Smith",
+				role : "Student"
+			}
 		);
 
 		expect(result).toEqual(user);
