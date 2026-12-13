@@ -39,16 +39,10 @@ export async function getTakenCourses(npm: string) {
 		},
 	});
 }
-export async function getStudentsActivities(npm: string) {
+export async function getStudentsActivities(userUUID: string) {
 	return await prisma.aktivitas.findMany({
 		where: {
-			pengguna: {
-				is: {
-					mahasiswa: {
-						is: { npm },
-					},
-				},
-			},
+			userId:userUUID,
 		},
 		select: {
 			id_aktivitas: true,
